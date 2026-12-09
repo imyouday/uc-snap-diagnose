@@ -12,7 +12,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:#E9E9E9;font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
 button{font-family:inherit;color:inherit}
-.phone{position:relative;max-width:420px;min-height:100vh;margin:0 auto;background:#fff;overflow-x:hidden}
+.phone{position:relative;max-width:420px;min-height:100vh;margin:0 auto;background:#fff;overflow-x:clip}
 .screen{display:none;min-height:100vh;flex-direction:column}
 .screen.on{display:flex}
 h1,h2,h3,p{margin:0}
@@ -181,7 +181,7 @@ textarea{flex:1;border:none;outline:none;resize:none;font:400 15px/1.45 Inter,sy
       <div class="kv" style="align-items:center"><span>Rate your service</span><span class="stars" id="stars"></span></div>
     </div>
     <div class="nudge">
-      <div class="row1"><div class="snap" style="all:unset"><span class="ic" style="width:46px;height:46px;border-radius:14px;background:var(--purple);display:flex;align-items:center;justify-content:center" data-icon="camw"></span></div>
+      <div class="row1"><span style="width:46px;height:46px;border-radius:14px;background:var(--purple);display:flex;align-items:center;justify-content:center;flex-shrink:0" data-icon="camw"></span>
         <div><div class="k">New · Snap &amp; Diagnose</div><h3>Next time something breaks</h3></div></div>
       <p>Snap it here. We'll tell you what it is, how urgent it is and who fixes it.</p>
       <p class="sm">Find it any time on your home screen and in Repairs.</p>
@@ -354,15 +354,17 @@ textarea{flex:1;border:none;outline:none;resize:none;font:400 15px/1.45 Inter,sy
 
   // ---------- data ----------
   var CHIPS=[["Sparks or burning smell","spark"],["Water leaking","drop"],["Not cooling","snow"],["Not turning on","power"],["Strange noise","noise"],["Something else","q"]];
-  var HOME_TILES=[["AC & appliance repair","ac"],["Electrician","elec"],["Plumber","plumb"],["Carpenter","carp"],["Painting & waterproofing","paint"],["Cleaning","clean"],["Salon at home","salon"],["All services","all"]];
+  var HOME_TILES=[["AC & appliance","ac"],["Electrician","elec"],["Plumber","plumb"],["Carpenter","carp"],["Painting","paint"],["Cleaning","clean"],["Salon at home","salon"],["All services","all"]];
   var REP_TILES=[["AC & appliance repair","ac"],["Electrician","elec"],["Plumber","plumb"],["Carpenter","carp"],["Home installations","wrench"],["Painting & waterproofing","paint"]];
   // Illustrative demo values per service group (visit fee, professional, icon)
   var GROUP={
     "AC repair":{fee:299,icon:"ac",pro:["Arjun Patil","AC technician",4.8,7]},
-    "Appliances":{fee:249,icon:"wash",pro:["Arjun Patil","Appliance technician",4.8,7]},
+    "AC service":{fee:299,icon:"ac",pro:["Arjun Patil","AC technician",4.8,7]},
+    "Appliance repair":{fee:249,icon:"wash",pro:["Arjun Patil","Appliance technician",4.8,7]},
     "Electrician":{fee:149,icon:"elec",pro:["Ravi Kumar","Electrician",4.8,6]},
-    "Plumbing":{fee:149,icon:"plumb",pro:["Imran Shaikh","Plumber",4.7,8]},
-    "Carpentry":{fee:149,icon:"carp",pro:["Mahesh Jadhav","Carpenter",4.8,9]},
+    "Plumber":{fee:149,icon:"plumb",pro:["Imran Shaikh","Plumber",4.7,8]},
+    "Carpenter":{fee:149,icon:"carp",pro:["Mahesh Jadhav","Carpenter",4.8,9]},
+    "Waterproofing":{fee:199,icon:"paint",pro:["Sandeep More","Waterproofing expert",4.7,10]},
     "Other":{fee:199,icon:"wrench",pro:["Neha Kulkarni","Home inspection expert",4.9,5]}
   };
   var g=function(d){return GROUP[d.service.group]||GROUP.Other};
@@ -430,7 +432,7 @@ textarea{flex:1;border:none;outline:none;resize:none;font:400 15px/1.45 Inter,sy
   function showQ(d){$("steps").style.display="none";$("check-h").textContent="Almost there";$("check-q").style.display="flex";var s=$("q-safety");s.textContent="";s.appendChild(safetyBox(d));var t=$("q-tags");t.textContent="";if((d.seen_in_photo||[]).length||(d.from_words||[]).length){var c=el("div",{"class":"card"});c.appendChild(el("div",{"class":"cap"},"What we picked up"));c.appendChild(tagsBox(d));t.appendChild(c)}$("q-text").textContent=d.follow_up.question;$("q-help").textContent=(d.urgency==="urgent"||d.urgency==="emergency")?"No need to go near it to answer.":"";var o=$("q-opts");o.textContent="";(d.follow_up.options.length?d.follow_up.options:["Yes","No","Not sure"]).forEach(function(opt){var b=el("button",{type:"button","class":"btn ghost"},opt);b.addEventListener("click",function(){state.answers=[{q:d.follow_up.question,a:opt}];ev("follow_up_answered");hist.pop();run()});o.appendChild(b)})}
   function showResult(d){var gp=g(d);var urgent=d.urgency==="urgent"||d.urgency==="emergency";$("r-title").textContent="Likely: "+cap(d.likely_issue).replace(/^./,function(c){return c.toLowerCase()});var c=$("r-conf");c.textContent="";c.appendChild(el("span",{"class":"pill "+d.confidence},(d.confidence==="high"?"High":d.confidence==="medium"?"Medium":"Low")+" confidence"));if(d.confidence_reason)c.appendChild(el("span",null,d.confidence_reason));
     var s=$("r-safety");s.textContent="";s.appendChild(safetyBox(d));$("r-expl").textContent=d.explanation;var t=$("r-tags");t.textContent="";t.appendChild(tagsBox(d));
-    $("r-icon").innerHTML=svg(gp.icon,26,"#222",1.7);var insp=d.service.id==="inspection_visit";$("r-service").textContent=insp?"Inspection visit":d.service.name;$("r-pro").textContent=insp?"An expert checks it and tells you what's needed":d.service.pro;$("r-price").textContent=(insp?"Inspection ₹":"Visit ₹")+gp.fee;$("r-slot").textContent=slot(urgent).text;
+    $("r-icon").innerHTML=svg(gp.icon,26,"#222",1.7);var insp=d.service.id==="inspection_visit";$("r-service").textContent=insp?"Inspection visit":d.service.name;$("r-pro").textContent=insp?"An expert checks it and tells you what's needed":"Verified "+d.service.pro.toLowerCase().replace(/^ac /,"AC ")+" · trained for this job";$("r-price").textContent=(insp?"Inspection ₹":"Visit ₹")+gp.fee;$("r-slot").textContent=slot(urgent).text;
     $("book").textContent=insp?"Book inspection":"Book "+(/^[A-Z]{2}/.test(d.service.pro)?d.service.pro:d.service.pro.toLowerCase());$("book").className="btn"+(d.urgency==="emergency"?"":" purple");
     state.feedback=null;$("up").classList.remove("on");$("down").classList.remove("on");var th=document.querySelector("#fb .thanks");if(th)th.remove();go("s-result")}
   $("diagnose").addEventListener("click",function(){state.answers=[];run()});
@@ -440,7 +442,7 @@ textarea{flex:1;border:none;outline:none;resize:none;font:400 15px/1.45 Inter,sy
 
   // ---------- booked ----------
   $("book").addEventListener("click",function(){var d=state.result;var gp=g(d);var urgent=d.urgency==="urgent"||d.urgency==="emergency";ev("book_click",{service:d.service.id,urgency:d.urgency});var p=gp.pro;var first=p[0].split(" ")[0];
-    $("b-when").textContent=(d.service.id==="inspection_visit"?"Inspection visit":d.service.pro)+" · "+slot(urgent).short+" · pay after service";$("b-init").textContent=p[0].split(" ").map(function(x){return x[0]}).join("");$("b-name").textContent=p[0];$("b-meta").textContent=p[1]+" · ★ "+p[2]+" · "+p[3]+" yrs";$("b-phone").textContent="+91 98XXX XX412 · number masked";$("b-note").textContent=first+" will see your Fix Brief before arriving. No need to explain it all again.";
+    $("b-when").textContent=(d.service.id==="inspection_visit"?"Inspection visit":d.service.pro)+" · "+slot(urgent).short+" · pay after service";$("b-init").textContent=p[0].split(" ").map(function(x){return x[0]}).join("");$("b-name").textContent=p[0];$("b-meta").textContent=p[1]+" · ★ "+p[2]+" · "+p[3]+" yrs";$("b-phone").textContent="+91 98XXX XX412";$("b-note").textContent=first+" will see your Fix Brief before arriving. No need to explain it all again.";
     $("b-problem").textContent=d.brief.problem;$("b-tell").textContent=d.brief.tell_expert;$("b-ask").textContent=d.brief.ask;hist=[];show("s-booked")});
   $("again").addEventListener("click",function(){state={chips:[],image:null,answers:[],result:null,feedback:null,source:"again"};document.querySelectorAll(".chip").forEach(function(b){b.classList.remove("sel");b.setAttribute("aria-pressed","false")});$("words").value="";$("file").value="";setPhoto(null);hist=["s-home"];ev("again");show("s-describe")});
 })();
