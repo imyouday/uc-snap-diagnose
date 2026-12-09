@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snap & Diagnose · test set</title>
+<style>
+body{font-family:Inter,system-ui,sans-serif;margin:0;padding:24px;color:#0F0F0F;background:#fff}
+h1{margin:0 0 6px;font-size:22px}.muted{color:#595959;font-size:13px}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}.stat{background:#F5F5F5;border-radius:10px;padding:12px 16px;min-width:150px}
+.stat b{display:block;font-size:24px}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid #E3E3E3;padding:8px;text-align:left;vertical-align:top}
+th{background:#0F0F0F;color:#fff;position:sticky;top:0}.ok{color:#145C2B;font-weight:600}.no{color:#A21C1C;font-weight:600}
+button{height:44px;padding:0 18px;border-radius:10px;border:none;background:#0F0F0F;color:#fff;font:600 14px Inter,system-ui,sans-serif;cursor:pointer;margin-right:8px}
+button.ghost{background:#fff;color:#0F0F0F;border:1px solid #D6D6D6}
+</style></head><body>
+<h1>Snap &amp; Diagnose · test set</h1>
+<p class="muted">Runs every labelled case through the live app (text only), one every few seconds to stay inside the free AI limits, and scores it.</p>
+<p style="margin-top:12px"><button id="run" type="button">Run test set</button><button id="csv" class="ghost" type="button">Download CSV</button> <span class="muted" id="status"></span></p>
+<div class="stats" id="stats"></div>
+<table><thead><tr><th>#</th><th>Symptom</th><th>Expected service</th><th>Got</th><th>Service</th><th>Same group</th><th>Expected urgency</th><th>Got</th><th>Safety</th><th>Conf.</th></tr></thead><tbody id="rows"></tbody></table>
+<script>
+(function(){
+var URG={can_wait:0,soon:1,urgent:2,emergency:3},cases=[],results=[],services={};
+function el(t,txt,cls){var n=document.createElement(t);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+Promise.all([fetch("/cases.json").then(function(r){return r.json()}),fetch("/services.json").then(function(r){return r.json()})]).then(function(a){cases=a[0];a[1].forEach(function(s){services[s.id]=s});document.getElementById("status").textContent=cases.length+" cases loaded"});
+function stats(){var n=results.length;if(!n)return;var svc=results.filter(function(r){return r.svcOk}).length,grp=results.filter(function(r){return r.grpOk}).length;var risky=results.filter(function(r){return URG[r.c.expected_urgency]>=2}),caught=risky.filter(function(r){return r.urgOk}).length;var unsure=results.filter(function(r){return r.got&&(r.got.service.id==="inspection_visit"||r.got.confidence==="low")}).length;var st=document.getElementById("stats");st.textContent="";[["Right service",svc,n],["Right category",grp,n],["Safety cases caught",caught,risky.length],["Said unsure",unsure,n]].forEach(function(x){var d=el("div",null,"stat");d.appendChild(el("b",(x[2]?Math.round(100*x[1]/x[2]):0)+"%"));d.appendChild(el("span",x[0]+": "+x[1]+" of "+x[2],"muted"));st.appendChild(d)})}
+function row(r,i){var tr=document.createElement("tr");var g=r.got;[i+1,r.c.text,r.c.expected_service,g?g.service.id:(r.error||"error")].forEach(function(v){tr.appendChild(el("td",String(v)))});tr.appendChild(el("td",r.svcOk?"✓":"✗",r.svcOk?"ok":"no"));tr.appendChild(el("td",r.grpOk?"✓":"✗",r.grpOk?"ok":"no"));tr.appendChild(el("td",r.c.expected_urgency));tr.appendChild(el("td",g?g.urgency:"-"));var risky=URG[r.c.expected_urgency]>=2;tr.appendChild(el("td",risky?(r.urgOk?"✓ caught":"✗ missed"):"-",risky?(r.urgOk?"ok":"no"):""));tr.appendChild(el("td",g?g.confidence:"-"));document.getElementById("rows").appendChild(tr)}
+document.getElementById("run").addEventListener("click",async function(){this.disabled=true;results=[];document.getElementById("rows").textContent="";for(var i=0;i<cases.length;i++){var c=cases[i];document.getElementById("status").textContent="Running "+(i+1)+" of "+cases.length+"…";var r={c:c};for(var attempt=0;attempt<3;attempt++){try{var res=await fetch("/api/diagnose",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:c.text,source:"eval",session:"eval",answers:[{q:"(test run)",a:"No further detail"}]})});var d=await res.json();if(res.status===429){await sleep(20000);continue}if(!res.ok)throw new Error(d.error);r.got=d;break}catch(e){r.error=e.message;break}}
+if(r.got){var exp=services[c.expected_service]||{};r.svcOk=r.got.service.id===c.expected_service;r.grpOk=r.got.service.group===exp.group;r.urgOk=URG[r.got.urgency]>=2}results.push(r);row(r,i);stats();await sleep(4500)}document.getElementById("status").textContent="Done: "+results.length+" cases";this.disabled=false});
+document.getElementById("csv").addEventListener("click",function(){var lines=[["id","text","expected_service","got_service","service_ok","group_ok","expected_urgency","got_urgency","confidence","safety_rules","source_url"].join(",")];results.forEach(function(r){var g=r.got||{service:{}};lines.push([r.c.id,r.c.text,r.c.expected_service,g.service.id||r.error,r.svcOk,r.grpOk,r.c.expected_urgency,g.urgency,g.confidence,(g.safety_rules||[]).join("|"),r.c.source_url||""].map(function(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'}).join(","))});var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));a.download="snap-diagnose-test-results.csv";a.click()});
+})();
+</script></body></html>
