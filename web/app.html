@@ -166,7 +166,7 @@ textarea{flex:1;border:none;outline:none;resize:none;font:400 15px/1.45 Inter,sy
 .track .st.now .d{border-color:var(--purple);box-shadow:0 0 0 4px var(--purple-bg)}
 .track .st.done{color:var(--ink)}
 button.call{cursor:pointer}
-.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;white-space:nowrap}
+.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;white-space:nowrap}
 .toast.on{opacity:1}
 .sr{position:absolute;left:-9999px}
 </style>
@@ -399,7 +399,7 @@ button.call{cursor:pointer}
   var state={chips:[],image:null,answers:[],result:null,feedback:null,source:"home"};
   var $=function(id){return document.getElementById(id)};
   var hist=[];
-  function show(id){document.querySelectorAll(".screen").forEach(function(s){s.classList.toggle("on",s.id===id)});window.scrollTo(0,0)}
+  function show(id){var t0=document.getElementById("toast");if(t0)t0.classList.remove("on");document.querySelectorAll(".screen").forEach(function(s){s.classList.toggle("on",s.id===id)});window.scrollTo(0,0)}
   function go(id){var cur=document.querySelector(".screen.on");if(cur&&cur.id!==id)hist.push(cur.id);show(id)}
   function back(){var cur=document.querySelector(".screen.on").id;var to=hist.pop();if(cur==="s-result"||cur==="s-check"){to="s-describe";hist=hist.filter(function(h){return h!=="s-check"&&h!=="s-result"&&h!=="s-describe"})}show(to||"s-home")}
   function ev(type,extra){try{fetch("/api/event",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(Object.assign({type:type,session:session},extra||{}))})}catch(e){}}
@@ -457,7 +457,7 @@ button.call{cursor:pointer}
     .then(function(d){var wait=Math.max(0,1600-(Date.now()-t0));setTimeout(function(){clearTimeout(stepTimer);state.result=d;if(d.follow_up&&!state.answers.length)showQ(d);else showResult(d)},wait)})
     .catch(function(e){clearTimeout(stepTimer);hist.pop();show("s-describe");$("err").textContent=e.message})}
   function showQ(d){$("steps").style.display="none";$("check-h").textContent="Almost there";$("check-q").style.display="flex";var s=$("q-safety");s.textContent="";s.appendChild(safetyBox(d,true));var t=$("q-tags");t.textContent="";if((d.seen_in_photo||[]).length||(d.from_words||[]).length){var c=el("div",{"class":"card"});c.appendChild(el("div",{"class":"cap"},"What we picked up"));c.appendChild(tagsBox(d));t.appendChild(c)}$("q-text").textContent=d.follow_up.question;$("q-help").textContent=(d.urgency==="urgent"||d.urgency==="emergency")?"No need to go near it to answer.":"";var o=$("q-opts");o.textContent="";(d.follow_up.options.length?d.follow_up.options:["Yes","No","Not sure"]).forEach(function(opt){var b=el("button",{type:"button","class":"btn ghost"},opt);b.addEventListener("click",function(){state.answers=[{q:d.follow_up.question,a:opt}];ev("follow_up_answered");hist.pop();run()});o.appendChild(b)})}
-  function showResult(d){var gp=g(d);var urgent=d.urgency==="urgent"||d.urgency==="emergency";$("r-title").textContent="Likely: "+cap(d.likely_issue).replace(/^./,function(c){return c.toLowerCase()});var c=$("r-conf");c.textContent="";c.appendChild(el("span",{"class":"pill "+d.confidence},(d.confidence==="high"?"High":d.confidence==="medium"?"Medium":"Low")+" confidence"));if(d.confidence_reason)c.appendChild(el("span",null,d.confidence_reason));
+  function showResult(d){var gp=g(d);var urgent=d.urgency==="urgent"||d.urgency==="emergency";var li=cap(d.likely_issue);$("r-title").textContent="Likely: "+(/^[A-Z]{2}/.test(li)?li:li.charAt(0).toLowerCase()+li.slice(1)).replace(/\bac\b/g,"AC").replace(/\bmcb\b/gi,"MCB");var c=$("r-conf");c.textContent="";c.appendChild(el("span",{"class":"pill "+d.confidence},(d.confidence==="high"?"High":d.confidence==="medium"?"Medium":"Low")+" confidence"));if(d.confidence_reason)c.appendChild(el("span",null,d.confidence_reason));
     var s=$("r-safety");s.textContent="";s.appendChild(safetyBox(d));$("r-expl").textContent=d.explanation;var t=$("r-tags");t.textContent="";t.appendChild(tagsBox(d));
     $("r-icon").innerHTML=svg(gp.icon,26,"#222",1.7);var insp=d.service.id==="inspection_visit";$("r-service").textContent=insp?"Inspection visit":d.service.name;$("r-pro").textContent=insp?"An expert checks it and tells you what's needed":"Verified "+d.service.pro.toLowerCase().replace(/^ac /,"AC ")+" · trained for this job";$("r-price").textContent=(insp?"Inspection ₹":"Visit ₹")+gp.fee;$("r-slot").textContent=slot(urgent).text;
     $("book").textContent=insp?"Book inspection":"Book "+(/^[A-Z]{2}/.test(d.service.pro)?d.service.pro:d.service.pro.toLowerCase());var emer=d.urgency==="emergency";$("book").className="btn "+(emer?"ghost":"purple");if(emer)$("book").textContent="Book a check once it's safe";
