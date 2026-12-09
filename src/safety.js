@@ -4,7 +4,7 @@ const RANK = { can_wait: 0, soon: 1, urgent: 2, emergency: 3 };
 export const RULES = [
   {
     id: "fire_smoke", level: "emergency",
-    match: /\b(fire|flames?|aag|smoke|dhua|dhuan)\b/i,
+    match: /\b(fire(?! (hazard|risk))|flames?|aag|smoke|smoking|dhua|dhuan)\b/i,
     steps: ["Leave the room and keep others out", "If it's safe, switch off the main power", "Call 101 (fire) if there's fire or heavy smoke"],
   },
   {
@@ -35,8 +35,10 @@ export const RULES = [
 ];
 
 export function applySafety(userText, ai) {
-  const haystack = [userText, ai.likely_issue, ai.explanation, ...(ai.seen_in_photo || [])].join(" \n ");
-  const hits = RULES.filter((r) => r.match.test(haystack));
+  const aiText = [ai.likely_issue, ai.explanation, ...(ai.seen_in_photo || [])].join(" \n ");
+  // Emergency rules (fire, gas) fire only on what the customer said, so the AI writing "fire hazard"
+  // can't tell someone to call 101. Urgent rules also scan the AI's text and what it saw in the photo.
+  const hits = RULES.filter((r) => r.match.test(userText) || (r.level !== "emergency" && r.match.test(aiText)));
   let urgency = RANK[ai.urgency] !== undefined ? ai.urgency : "soon";
   let steps = Array.isArray(ai.safety_steps) ? ai.safety_steps.slice(0, 3) : [];
   for (const r of hits) {
