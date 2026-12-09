@@ -72,7 +72,7 @@ h1,h2,h3,p{margin:0}
 .chip.sel svg{stroke:#fff}
 .field{border:1.5px solid #CFCFCF;border-radius:16px;padding:12px 12px 12px 14px;display:flex;gap:10px;align-items:flex-start;transition:border-color .15s}
 .field:focus-within{border-color:var(--ink)}
-textarea{flex:1;border:none;outline:none;resize:none;font:400 15px/1.45 Inter,system-ui,sans-serif;min-height:68px;background:none}
+textarea{flex:1;border:none;outline:none;resize:none;font:400 16px/1.45 Inter,system-ui,sans-serif;min-height:68px;background:none}
 .mic{width:40px;height:40px;border-radius:50%;border:none;background:var(--tile);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
 .mic.rec{background:var(--red);animation:pulse 1.2s infinite}
 .mic.rec svg{stroke:#fff}
@@ -284,7 +284,7 @@ button.call{cursor:pointer}
     <div style="display:flex;flex-direction:column;gap:8px"><h1 id="r-title" style="font-size:24px;font-weight:800;letter-spacing:-.3px;line-height:1.2"></h1><div class="conf" id="r-conf"></div></div>
     <div id="r-safety"></div>
     <div class="card"><div class="cap">What's happening</div><p id="r-expl" style="font-size:15px;line-height:1.5"></p><div id="r-tags"></div></div>
-    <div class="card line" style="gap:12px">
+    <div class="card line" style="gap:12px" id="r-svc-card">
       <div class="cap">Who fixes this</div>
       <div class="svc"><div class="ic" id="r-icon"></div><div><b id="r-service"></b><div class="muted" id="r-pro"></div></div></div>
       <div class="row"><span data-icon="tag"></span><span><span class="price" id="r-price"></span> · final quote before work starts</span></div>
@@ -317,7 +317,7 @@ button.call{cursor:pointer}
       <div class="it"><div class="sub">Ask</div><div id="b-ask"></div></div>
       <div class="it" id="b-notes-wrap" style="display:none"><div class="sub">Your note</div><div id="b-notes"></div></div>
       <div class="it" style="display:flex;gap:8px;align-items:flex-end">
-        <textarea id="b-add" rows="1" maxlength="300" placeholder="Add a note for the expert" style="border:1px solid #D6D6D6;border-radius:12px;padding:10px 12px;min-height:44px;background:#fff;font-size:14px"></textarea>
+        <textarea id="b-add" rows="1" maxlength="300" placeholder="Add a note for the expert" style="border:1px solid #D6D6D6;border-radius:12px;padding:10px 12px;min-height:44px;background:#fff;font-size:16px"></textarea>
         <button type="button" id="b-add-btn" class="rb" style="height:44px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:0 14px;font-weight:700;color:var(--purple);cursor:pointer">Add</button>
       </div>
     </div>
@@ -401,7 +401,7 @@ button.call{cursor:pointer}
   var hist=[];
   function show(id){var t0=document.getElementById("toast");if(t0)t0.classList.remove("on");document.querySelectorAll(".screen").forEach(function(s){s.classList.toggle("on",s.id===id)});window.scrollTo(0,0)}
   function go(id){var cur=document.querySelector(".screen.on");if(cur&&cur.id!==id)hist.push(cur.id);show(id)}
-  function back(){var cur=document.querySelector(".screen.on").id;var to=hist.pop();if(cur==="s-result"||cur==="s-check"){to="s-describe";hist=hist.filter(function(h){return h!=="s-check"&&h!=="s-result"&&h!=="s-describe"})}show(to||"s-home")}
+  function back(){var cur=document.querySelector(".screen.on").id;if(cur==="s-check"){reqId++;busy=false;$("diagnose").disabled=false;clearTimeout(stepTimer)}var to=hist.pop();if(cur==="s-result"||cur==="s-check"){to="s-describe";hist=hist.filter(function(h){return h!=="s-check"&&h!=="s-result"&&h!=="s-describe"})}show(to||"s-home")}
   function ev(type,extra){try{fetch("/api/event",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(Object.assign({type:type,session:session},extra||{}))})}catch(e){}}
   function el(tag,attrs,text){var n=document.createElement(tag);for(var k in (attrs||{}))n.setAttribute(k,attrs[k]);if(text!=null)n.textContent=text;return n}
   function cap(s){s=String(s||"").trim().replace(/^likely[:\s]*/i,"");return s.charAt(0).toUpperCase()+s.slice(1)}
@@ -450,17 +450,21 @@ button.call{cursor:pointer}
     box.appendChild(d);return box}
 
   // ---------- run ----------
-  function run(){$("err").textContent="";var text=$("words").value.trim();if(!text&&!state.chips.length&&!state.image){$("err").textContent="Pick what you see, add a few words or a photo first.";return}
-    go("s-check");$("check-h").textContent="Checking your problem";$("check-q").style.display="none";steps(!!state.image);var t0=Date.now();
-    fetch("/api/diagnose",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:text,chips:state.chips,image:state.image,answers:state.answers,session:session,source:state.source})})
-    .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||"Something went wrong. Try again.");return d})})
-    .then(function(d){var wait=Math.max(0,1600-(Date.now()-t0));setTimeout(function(){clearTimeout(stepTimer);state.result=d;if(d.follow_up&&!state.answers.length)showQ(d);else showResult(d)},wait)})
-    .catch(function(e){clearTimeout(stepTimer);hist.pop();show("s-describe");$("err").textContent=e.message})}
+  var reqId=0,busy=false;
+  function run(){if(busy)return;$("err").textContent="";var text=$("words").value.trim();if(!text&&!state.chips.length&&!state.image){$("err").textContent="Pick what you see, add a few words or a photo first.";return}
+    go("s-check");$("check-h").textContent="Checking your problem";$("check-q").style.display="none";steps(!!state.image);var t0=Date.now();var my=++reqId;busy=true;$("diagnose").disabled=true;
+    var ctl=window.AbortController?new AbortController():null;var guard=setTimeout(function(){if(ctl)ctl.abort()},60000);
+    fetch("/api/diagnose",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:text,chips:state.chips,image:state.image,answers:state.answers,session:session,source:state.source}),signal:ctl?ctl.signal:undefined})
+    .then(function(r){return r.json().catch(function(){return {}}).then(function(d){if(!r.ok)throw new Error(d.error||"Something went wrong. Try again.");return d})})
+    .then(function(d){var wait=Math.max(0,1600-(Date.now()-t0));setTimeout(function(){done();if(my!==reqId||!$("s-check").classList.contains("on"))return;state.result=d;if(d.follow_up&&!state.answers.length)showQ(d);else showResult(d)},wait)})
+    .catch(function(e){done();if(my!==reqId)return;var msg=e&&e.name==="AbortError"?"That took too long. Check your internet and try again.":(e instanceof TypeError?"You seem to be offline. Check your internet and try again.":e.message);hist=hist.filter(function(h){return h!=="s-check"});if($("s-check").classList.contains("on")||$("s-describe").classList.contains("on")){show("s-describe");$("err").textContent=msg}});
+    function done(){clearTimeout(stepTimer);clearTimeout(guard);busy=false;$("diagnose").disabled=false}}
   function showQ(d){$("steps").style.display="none";$("check-h").textContent="Almost there";$("check-q").style.display="flex";var s=$("q-safety");s.textContent="";s.appendChild(safetyBox(d,true));var t=$("q-tags");t.textContent="";if((d.seen_in_photo||[]).length||(d.from_words||[]).length){var c=el("div",{"class":"card"});c.appendChild(el("div",{"class":"cap"},"What we picked up"));c.appendChild(tagsBox(d));t.appendChild(c)}$("q-text").textContent=d.follow_up.question;$("q-help").textContent=(d.urgency==="urgent"||d.urgency==="emergency")?"No need to go near it to answer.":"";var o=$("q-opts");o.textContent="";(d.follow_up.options.length?d.follow_up.options:["Yes","No","Not sure"]).forEach(function(opt){var b=el("button",{type:"button","class":"btn ghost"},opt);b.addEventListener("click",function(){state.answers=[{q:d.follow_up.question,a:opt}];ev("follow_up_answered");hist.pop();run()});o.appendChild(b)})}
-  function showResult(d){var gp=g(d);var urgent=d.urgency==="urgent"||d.urgency==="emergency";var li=cap(d.likely_issue);$("r-title").textContent="Likely: "+(/^[A-Z]{2}/.test(li)?li:li.charAt(0).toLowerCase()+li.slice(1)).replace(/\bac\b/g,"AC").replace(/\bmcb\b/gi,"MCB");var c=$("r-conf");c.textContent="";c.appendChild(el("span",{"class":"pill "+d.confidence},(d.confidence==="high"?"High":d.confidence==="medium"?"Medium":"Low")+" confidence"));if(d.confidence_reason)c.appendChild(el("span",null,d.confidence_reason));
+  function showResult(d){var gp=g(d);var oos=d.in_scope===false;$("r-svc-card").style.display=oos?"none":"";$("fb").style.display=oos?"none":"";var urgent=d.urgency==="urgent"||d.urgency==="emergency";var li=cap(d.likely_issue);$("r-title").textContent="Likely: "+(/^[A-Z]{2}/.test(li)?li:li.charAt(0).toLowerCase()+li.slice(1)).replace(/\bac\b/g,"AC").replace(/\bmcb\b/gi,"MCB");var c=$("r-conf");c.textContent="";c.appendChild(el("span",{"class":"pill "+d.confidence},(d.confidence==="high"?"High":d.confidence==="medium"?"Medium":"Low")+" confidence"));if(d.confidence_reason)c.appendChild(el("span",null,d.confidence_reason));
     var s=$("r-safety");s.textContent="";s.appendChild(safetyBox(d));$("r-expl").textContent=d.explanation;var t=$("r-tags");t.textContent="";t.appendChild(tagsBox(d));
     $("r-icon").innerHTML=svg(gp.icon,26,"#222",1.7);var insp=d.service.id==="inspection_visit";$("r-service").textContent=insp?"Inspection visit":d.service.name;$("r-pro").textContent=insp?"An expert checks it and tells you what's needed":"Verified "+d.service.pro.toLowerCase().replace(/^ac /,"AC ")+" · trained for this job";$("r-price").textContent=(insp?"Inspection ₹":"Visit ₹")+gp.fee;$("r-slot").textContent=slot(urgent).text;
     $("book").textContent=insp?"Book inspection":"Book "+(/^[A-Z]{2}/.test(d.service.pro)?d.service.pro:d.service.pro.toLowerCase());var emer=d.urgency==="emergency";$("book").className="btn "+(emer?"ghost":"purple");if(emer)$("book").textContent="Book a check once it's safe";
+    if(oos){$("r-title").textContent="This isn't a home repair";$("r-conf").textContent="";$("book").textContent="Back to home";$("book").className="btn";$("not-right").textContent="It is a home repair? Tell us more"}else{$("not-right").textContent="Not quite right? Tell us more"}
     state.feedback=null;$("up").classList.remove("on");$("down").classList.remove("on");var th=document.querySelector("#fb .thanks");if(th)th.remove();go("s-result")}
   $("diagnose").addEventListener("click",function(){state.answers=[];run()});
   $("not-right").addEventListener("click",function(){ev("not_right",{service:state.result&&state.result.service.id});state.answers=[];hist=["s-home"];show("s-describe");$("err").textContent="Add a little more detail, then diagnose again.";$("words").focus()});
@@ -468,7 +472,7 @@ button.call{cursor:pointer}
   $("up").addEventListener("click",function(){fb("up",this)});$("down").addEventListener("click",function(){fb("down",this)});
 
   // ---------- booked ----------
-  $("book").addEventListener("click",function(){var d=state.result;var gp=g(d);var urgent=d.urgency==="urgent"||d.urgency==="emergency";var insp=d.service.id==="inspection_visit";ev("book_click",{service:d.service.id,urgency:d.urgency});var p=gp.pro;var first=p[0].split(" ")[0];
+  $("book").addEventListener("click",function(){var d=state.result;if(d.in_scope===false){ev("out_of_scope_home");hist=[];show("s-home");return}var gp=g(d);var urgent=d.urgency==="urgent"||d.urgency==="emergency";var insp=d.service.id==="inspection_visit";ev("book_click",{service:d.service.id,urgency:d.urgency});var p=gp.pro;var first=p[0].split(" ")[0];
     $("b-id").textContent=(insp?"Inspection visit":d.service.name)+" · #SD-"+String(Math.floor(10000+Math.random()*89999));
     var tr=$("track");tr.textContent="";(slot(urgent).short.indexOf("60 min")>=0?[["Booked","done"],[first+" assigned","done"],["On the way","now"],["Fixed",""]]:[["Booked","done"],[first+" assigned","now"],["On the way",""],["Fixed",""]]).forEach(function(x){var st=el("div",{"class":"st "+x[1]});var dd=el("span",{"class":"d"});if(x[1]==="done")dd.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';st.appendChild(dd);st.appendChild(el("span",null,x[0]));tr.appendChild(st)});
     $("b-init").textContent=p[0].split(" ").map(function(x){return x[0]}).join("");$("b-name").textContent=p[0];$("b-meta").textContent=p[1]+" · ★ "+p[2]+" · "+p[3]+" yrs";$("b-when").textContent=slot(urgent).short;

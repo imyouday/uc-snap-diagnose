@@ -1,5 +1,5 @@
 // Snap & Diagnose – Cloudflare Worker.
-// Routes: GET /  (app) · POST /api/diagnose · POST /api/event · GET /eval (test set runner) · GET /health · GET /models
+// Routes: GET /  (app) · POST /api/diagnose · POST /api/event · GET /eval (test set runner) · GET /health
 import { SERVICES, SERVICE_IDS, byId } from "./services.js";
 import { applySafety } from "./safety.js";
 import { APP_HTML } from "./app.html.js";
@@ -7,7 +7,7 @@ import { EVAL_HTML } from "./eval.html.js";
 import CASES from "./cases.js";
 
 // Fastest first. Each model gets MODEL_TIMEOUT_MS before we move on to the next.
-const MODEL_FALLBACKS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest"];
+const MODEL_FALLBACKS = ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
 const MODEL_TIMEOUT_MS = 20000;
 
 const SYSTEM_PROMPT = `You are Snap & Diagnose, a home-repair triage assistant inside the Urban Company app in India.
@@ -16,7 +16,8 @@ A customer shows you a home problem as a photo and/or words (English, Hindi or H
 Your job:
 1. Work out the most likely problem in plain, simple English (no jargon).
 2. Choose exactly ONE service_id from the SERVICE LIST below. Never invent a service. If nothing fits, or you truly cannot tell, use "inspection_visit".
-3. Set urgency: "emergency" (fire, smoke, gas), "urgent" (sparks, burning smell, shock, water near electrics, flooding), "soon" (broken but safe), "can_wait" (minor, cosmetic).
+3. in_scope: true only if this is a problem in the home that one of the listed services can fix. Set false for things like laptops, phones, cars, salon, cleaning, pest control, or anything that is not a home repair; then use "inspection_visit", confidence "low", no follow-up, and say in the explanation that Snap & Diagnose only covers home repairs.
+   Set urgency: "emergency" (fire, smoke, gas), "urgent" (sparks, burning smell, shock, water near electrics, flooding), "soon" (broken but safe), "can_wait" (minor, cosmetic).
 4. Give up to 3 short safety_steps if there is any risk. Never tell the customer to open, touch or test anything electrical or gas-related.
 5. Confidence: "high", "medium" or "low". Be honest.
 6. If confidence is low AND no answers have been given yet, ask ONE short follow_up_question with 2-3 options that would change your answer. The question must never require touching anything dangerous. Otherwise leave follow_up_question empty.
@@ -42,6 +43,7 @@ const RESPONSE_SCHEMA = {
     explanation: { type: "STRING" },
     confidence: { type: "STRING", enum: ["high", "medium", "low"] },
     confidence_reason: { type: "STRING" },
+    in_scope: { type: "BOOLEAN" },
     seen_in_photo: { type: "ARRAY", items: { type: "STRING" } },
     from_words: { type: "ARRAY", items: { type: "STRING" } },
     service_id: { type: "STRING" },
@@ -63,7 +65,8 @@ const html = (body) => new Response(body, { headers: { "content-type": "text/htm
 async function callGemini(env, parts) {
   const models = [env.GEMINI_MODEL, ...MODEL_FALLBACKS].filter(Boolean);
   let lastErr = "no model tried", rateLimited = false;
-  for (const model of models) {
+  for (const entry of models) {
+    const model = entry.replace("#retried", "");
     const generationConfig = { temperature: 0.2, responseMimeType: "application/json", responseSchema: RESPONSE_SCHEMA };
     // 2.5 models accept a thinking budget; 0 keeps replies fast. Newer models use their own defaults.
     if (model.startsWith("gemini-2.5")) generationConfig.thinkingConfig = { thinkingBudget: 0 };
@@ -88,6 +91,12 @@ async function callGemini(env, parts) {
       console.log(JSON.stringify({ ev: "model_fail", model, ms: Date.now() - t0, why: lastErr }));
       continue;
     }
+    if ((res.status === 503 || res.status === 500) && !entry.endsWith("#retried")) {
+      console.log(JSON.stringify({ ev: "model_retry", model, status: res.status }));
+      await new Promise((r) => setTimeout(r, 700));
+      models.splice(models.indexOf(entry) + 1, 0, model + "#retried");
+      continue;
+    }
     if (!res.ok) {
       const t = await res.text();
       lastErr = `${model}: ${res.status} ${t.slice(0, 200)}`;
@@ -108,15 +117,36 @@ async function callGemini(env, parts) {
   throw Object.assign(new Error("No model answered"), { detail: lastErr, status: rateLimited ? 429 : 502 });
 }
 
+// Light abuse guard so a script can't drain the free AI quota. Per Worker instance, so it's a speed bump, not a wall.
+const HITS = new Map();
+const LIMIT = 60, WINDOW_MS = 10 * 60 * 1000;
+function tooMany(ip) {
+  const now = Date.now();
+  const recent = (HITS.get(ip) || []).filter((t) => now - t < WINDOW_MS);
+  recent.push(now);
+  HITS.set(ip, recent);
+  if (HITS.size > 5000) HITS.clear();
+  return recent.length > LIMIT;
+}
+
 async function diagnose(request, env) {
   if (!env.GEMINI_KEY) return json({ error: "The server has no GEMINI_KEY yet." }, 500);
+  if (Number(request.headers.get("content-length") || 0) > 3_000_000) return json({ error: "That photo is too large. Try another." }, 413);
+  if (tooMany(request.headers.get("cf-connecting-ip") || "unknown")) return json({ error: "Lots of tries in a short time. Wait a few minutes and try again." }, 429);
   let body;
   try { body = await request.json(); } catch { return json({ error: "Bad request" }, 400); }
   const text = String(body.text || "").slice(0, 1500);
   const chips = Array.isArray(body.chips) ? body.chips.slice(0, 6).map(String) : [];
-  const answers = Array.isArray(body.answers) ? body.answers.slice(0, 2) : [];
-  const image = typeof body.image === "string" && body.image.length < 2_500_000 ? body.image : null;
-  if (!text && !chips.length && !image) return json({ error: "Add a few words, a chip or a photo first." }, 400);
+  const answers = (Array.isArray(body.answers) ? body.answers.slice(0, 2) : [])
+    .filter((a) => a && typeof a === "object")
+    .map((a) => ({ q: String(a.q || "").slice(0, 160), a: String(a.a || "").slice(0, 60) }));
+  let image = null;
+  if (body.image != null && body.image !== "") {
+    if (typeof body.image !== "string" || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(body.image.slice(0, 200)) || body.image.length > 2_500_000)
+      return json({ error: "That photo couldn't be used. Try a different one." }, 400);
+    image = body.image;
+  }
+  if (!text.trim() && !chips.length && !image) return json({ error: "Add a few words, a chip or a photo first." }, 400);
 
   const userWords = [chips.length ? `Symptoms picked: ${chips.join(", ")}` : "", text ? `Customer's words: ${text}` : ""]
     .filter(Boolean).join("\n");
@@ -132,10 +162,25 @@ async function diagnose(request, env) {
   } catch (e) {
     console.log(JSON.stringify({ event: "diagnose_error", message: e.message, detail: e.detail, status: e.status }));
     const busy = e.status === 429;
-    return json({ error: busy ? "Too many requests right now. Try again in a minute." : "Couldn't diagnose that. Try again." , detail: String(e.detail || e.message).slice(0, 200) }, busy ? 429 : 502);
+    return json({ error: busy ? "Lots of people are using this right now. Try again in a minute." : "Couldn't diagnose that just now. Try again." }, busy ? 429 : 502);
   }
 
+  const str = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+  const list = (v, n, m) => (Array.isArray(v) ? v.filter((x) => typeof x === "string" && x.trim()).slice(0, n).map((x) => x.trim().slice(0, m)) : []);
+  ai = {
+    ...ai,
+    likely_issue: str(ai.likely_issue, 90) || "we need a closer look",
+    explanation: str(ai.explanation, 400) || "We couldn't tell exactly what's wrong from this. An expert can check it in person.",
+    confidence: ["high", "medium", "low"].includes(ai.confidence) ? ai.confidence : "low",
+    seen_in_photo: list(ai.seen_in_photo, 3, 30), from_words: list(ai.from_words, 3, 30),
+    safety_steps: list(ai.safety_steps, 3, 120),
+    follow_up_question: str(ai.follow_up_question, 120), follow_up_options: list(ai.follow_up_options, 3, 30),
+    brief_problem: str(ai.brief_problem, 200), brief_tell_expert: str(ai.brief_tell_expert, 300), brief_ask: str(ai.brief_ask, 200),
+  };
   if (!SERVICE_IDS.has(ai.service_id)) ai.service_id = "inspection_visit";
+  ai.in_scope = ai.in_scope !== false;
+  if (!ai.in_scope) { ai.service_id = "inspection_visit"; ai.follow_up_question = ""; }
+  if (ai.follow_up_options.length < 2) ai.follow_up_options = ["Yes", "No", "Not sure"];
   if (answers.length) { ai.follow_up_question = ""; ai.follow_up_options = []; }
   const safety = applySafety(`${userWords}\n${answers.map((a) => a.a).join(" ")}`, ai);
   const service = byId(ai.service_id);
@@ -144,14 +189,19 @@ async function diagnose(request, env) {
     explanation: ai.explanation,
     confidence: ai.confidence,
     confidence_reason: String(ai.confidence_reason || "").slice(0, 60),
-    seen_in_photo: image ? (ai.seen_in_photo || []).slice(0, 4) : [],
-    from_words: (ai.from_words || []).slice(0, 4),
+    in_scope: ai.in_scope,
+    seen_in_photo: image ? ai.seen_in_photo : [],
+    from_words: ai.from_words,
     service: { id: service.id, name: service.name, pro: service.pro, group: service.group },
     urgency: safety.urgency,
     safety_steps: safety.safety_steps,
     safety_rules: safety.safety_rules,
-    follow_up: ai.follow_up_question ? { question: ai.follow_up_question, options: (ai.follow_up_options || []).slice(0, 3) } : null,
-    brief: { problem: ai.brief_problem, tell_expert: ai.brief_tell_expert, ask: ai.brief_ask },
+    follow_up: ai.follow_up_question ? { question: ai.follow_up_question, options: ai.follow_up_options } : null,
+    brief: {
+      problem: ai.brief_problem || ai.likely_issue,
+      tell_expert: ai.brief_tell_expert || ai.explanation,
+      ask: ai.brief_ask || "What is the cause, and what will it cost to fix?",
+    },
     model,
     ms: Date.now() - started,
   };
@@ -167,9 +217,12 @@ async function diagnose(request, env) {
 async function event(request) {
   let body = {};
   try { body = await request.json(); } catch {}
-  const allowed = ["open", "start", "feedback_up", "feedback_down", "book_click", "not_right", "follow_up_answered"];
+  const allowed = ["open", "start", "photo_added", "mic_used", "follow_up_answered", "feedback_up", "feedback_down",
+    "feedback_changed_up", "feedback_changed_down", "feedback_cleared", "not_right", "book_click", "brief_note_added",
+    "booking_card_dismissed", "again", "out_of_scope_home"];
   if (!allowed.includes(body.type)) return json({ ok: false }, 400);
-  console.log(JSON.stringify({ event: body.type, session: String(body.session || "").slice(0, 40), service: String(body.service || "").slice(0, 40) }));
+  const s = (v) => String(v || "").slice(0, 40);
+  console.log(JSON.stringify({ event: body.type, session: s(body.session), service: s(body.service), source: s(body.source), from: s(body.from), urgency: s(body.urgency) }));
   return json({ ok: true });
 }
 
@@ -184,12 +237,6 @@ export default {
     if (pathname === "/cases.json") return json(CASES);
     if (pathname === "/services.json") return json(SERVICES);
     if (pathname === "/health") return json({ ok: true, geminiKeySet: Boolean(env.GEMINI_KEY) });
-    if (pathname === "/models") {
-      if (!env.GEMINI_KEY) return json({ error: "no key" }, 500);
-      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=100", { headers: { "x-goog-api-key": env.GEMINI_KEY } });
-      const d = await r.json();
-      return json((d.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent")).map((m) => m.name));
-    }
     return new Response("Not found", { status: 404 });
   },
 };
