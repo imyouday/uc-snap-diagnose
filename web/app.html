@@ -155,6 +155,17 @@ textarea{flex:1;border:none;outline:none;resize:none;font:400 15px/1.45 Inter,sy
 .brief .it{padding:12px 0;border-top:1px solid #E6E6E6}
 .brief .it:first-of-type{border-top:none;padding-top:4px}
 .brief .it div:last-child{font-size:14.5px;line-height:1.45;margin-top:3px}
+.track{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;position:relative;padding-top:2px}
+.track .st{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11.5px;text-align:center;color:var(--ink3);position:relative}
+.track .st::before{content:"";position:absolute;top:11px;left:-50%;width:100%;height:2px;background:#E3E3E3;z-index:0}
+.track .st:first-child::before{display:none}
+.track .st.done::before,.track .st.now::before{background:var(--purple)}
+.track .d{width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid #D6D6D6;z-index:1;display:flex;align-items:center;justify-content:center}
+.track .st.done .d{background:var(--purple);border-color:var(--purple)}
+.track .st.now{color:var(--ink);font-weight:700}
+.track .st.now .d{border-color:var(--purple);box-shadow:0 0 0 4px var(--purple-bg)}
+.track .st.done{color:var(--ink)}
+button.call{cursor:pointer}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;white-space:nowrap}
 .toast.on{opacity:1}
 .sr{position:absolute;left:-9999px}
@@ -233,12 +244,11 @@ textarea{flex:1;border:none;outline:none;resize:none;font:400 15px/1.45 Inter,sy
   <div class="body">
     <div><div class="lbl">What do you see?</div><div class="chips" id="chips"></div></div>
     <div><div class="lbl"><label for="words">Tell us a bit more</label></div>
-      <div class="field"><textarea id="words" maxlength="1500" placeholder="Describe the issue you're facing"></textarea><button class="mic" id="mic" type="button" aria-label="Speak instead" hidden></button></div>
-      <div class="hint" id="hint">e.g. Kitchen switch sparks when I turn it on</div></div>
+      <div class="field"><textarea id="words" maxlength="1500" placeholder="Describe the issue you're facing"></textarea><button class="mic" id="mic" type="button" aria-label="Speak instead" hidden></button></div></div>
     <div>
       <label class="photo" for="file" id="photo">
         <span class="th" id="thumb" data-icon="cam"></span>
-        <span style="display:flex;flex-direction:column;gap:2px"><b style="font-size:15px" id="photo-t">Add a photo</b><span class="muted" id="photo-s">Optional · only if it's safe to go near it</span></span>
+        <span style="display:flex;flex-direction:column;gap:2px;min-width:0"><b style="font-size:15px" id="photo-t">Add a photo</b><span class="muted" id="photo-s">Optional</span></span>
         <span class="act" id="photo-a" aria-hidden="true">Add</span>
       </label>
       <input class="sr" type="file" id="file" accept="image/*" capture="environment">
@@ -285,27 +295,42 @@ textarea{flex:1;border:none;outline:none;resize:none;font:400 15px/1.45 Inter,sy
   <div class="foot"><button class="btn" id="book" type="button">Book</button><button class="link" id="not-right" type="button">Not quite right? Tell us more</button></div>
 </section>
 
-<!-- 6 · Booking confirmed + Fix Brief -->
+<!-- 6 · Booking confirmed -->
 <section class="screen" id="s-booked">
   <div class="okhead" style="padding-top:22px">
     <div class="tick"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0B7A3B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
     <h1>Booking confirmed</h1>
-    <p class="muted" id="b-when"></p>
+    <p class="muted" id="b-id"></p>
   </div>
   <div class="body">
-    <div class="card line">
-      <div class="pro"><div class="av" id="b-init"></div><div><b style="font-size:16px" id="b-name"></b><div class="muted" id="b-meta"></div><div class="muted" id="b-phone"></div></div><span class="call" data-icon="phone" aria-hidden="true"></span></div>
+    <div class="track" id="track"></div>
+    <div class="card line" style="gap:14px">
+      <div class="pro"><div class="av" id="b-init"></div><div><b style="font-size:16px" id="b-name"></b><div class="muted" id="b-meta"></div></div><button class="call" type="button" aria-label="Call" data-toast="Calls aren't part of this demo" data-icon="phone"></button></div>
+      <div class="row"><span data-icon="clock"></span><span id="b-when" style="color:var(--ink);font-weight:600"></span></div>
+      <div class="row"><span data-icon="home"></span><span>Home · Kothrud, Pune</span></div>
     </div>
-    <div class="info"><span data-icon="doc"></span><span id="b-note"></span></div>
+    <div id="b-safe"></div>
     <div class="card brief">
-      <div class="cap" style="margin-bottom:2px">Fix Brief</div>
+      <div style="display:flex;align-items:center;justify-content:space-between"><div class="cap">Fix Brief</div><span class="tag ai" id="b-seen" style="font-size:12px"></span></div>
       <div class="it"><div class="sub">Problem</div><div id="b-problem"></div></div>
       <div class="it"><div class="sub">Tell the expert</div><div id="b-tell"></div></div>
       <div class="it"><div class="sub">Ask</div><div id="b-ask"></div></div>
+      <div class="it" id="b-notes-wrap" style="display:none"><div class="sub">Your note</div><div id="b-notes"></div></div>
+      <div class="it" style="display:flex;gap:8px;align-items:flex-end">
+        <textarea id="b-add" rows="1" maxlength="300" placeholder="Add a note for the expert" style="border:1px solid #D6D6D6;border-radius:12px;padding:10px 12px;min-height:44px;background:#fff;font-size:14px"></textarea>
+        <button type="button" id="b-add-btn" class="rb" style="height:44px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:0 14px;font-weight:700;color:var(--purple);cursor:pointer">Add</button>
+      </div>
     </div>
+    <div class="card line" style="gap:0">
+      <div class="cap" style="margin-bottom:6px">Payment</div>
+      <div class="kv" style="border-top:none"><span id="b-fee-l">Visit fee</span><span id="b-fee" style="font-weight:700"></span></div>
+      <div class="kv"><span>Repair cost</span><span>Quoted before work starts</span></div>
+      <div class="kv"><span>Pay</span><span>After service</span></div>
+    </div>
+    <div style="display:flex;justify-content:center;gap:24px"><button class="link" type="button" data-toast="Rescheduling isn't part of this demo">Reschedule</button><button class="link" type="button" data-toast="Cancelling isn't part of this demo" style="color:var(--red)">Cancel booking</button></div>
     <p class="legal" style="padding-top:0">Demo only: no real booking is made and no one will visit.</p>
   </div>
-  <div class="foot"><button class="btn" type="button" data-toast="Booking details aren't part of this demo">View booking</button><button class="link" id="again" type="button">Diagnose something else</button></div>
+  <div class="foot"><button class="btn" id="b-home" type="button">Back to home</button><button class="link" id="again" type="button">Diagnose something else</button></div>
 </section>
 
 <div class="toast" id="toast" role="status"></div>
@@ -401,9 +426,11 @@ textarea{flex:1;border:none;outline:none;resize:none;font:400 15px/1.45 Inter,sy
   $("done-ok").addEventListener("click",function(){ev("booking_card_dismissed");show("s-home")});
 
   // ---------- describe ----------
-  CHIPS.forEach(function(c){var b=el("button",{type:"button","class":"chip","aria-pressed":"false"});b.innerHTML=svg(c[1],16,"#0F0F0F",2);b.appendChild(document.createTextNode(c[0]));b.addEventListener("click",function(){var i=state.chips.indexOf(c[0]);if(i>=0)state.chips.splice(i,1);else state.chips.push(c[0]);b.classList.toggle("sel",i<0);b.setAttribute("aria-pressed",String(i<0));$("err").textContent=""});$("chips").appendChild(b)});
+  CHIPS.forEach(function(c){var b=el("button",{type:"button","class":"chip","aria-pressed":"false"});b.innerHTML=svg(c[1],16,"#0F0F0F",2);b.appendChild(document.createTextNode(c[0]));b.addEventListener("click",function(){var i=state.chips.indexOf(c[0]);if(i>=0)state.chips.splice(i,1);else state.chips.push(c[0]);b.classList.toggle("sel",i<0);b.setAttribute("aria-pressed",String(i<0));$("err").textContent="";photoSub()});$("chips").appendChild(b)});
   $("words").addEventListener("input",function(){$("err").textContent=""});
-  function setPhoto(dataUrl){var t=$("thumb");t.textContent="";if(dataUrl){t.appendChild(el("img",{src:dataUrl,alt:"Your photo"}));$("photo").classList.add("has");$("photo-t").textContent="Photo added";$("photo-s").textContent="We'll look at it with your words";$("photo-a").textContent="Retake"}else{t.innerHTML=svg("cam",22);$("photo").classList.remove("has");$("photo-t").textContent="Add a photo";$("photo-s").textContent="Optional · only if it's safe to go near it";$("photo-a").textContent="Add"}}
+  function setPhoto(dataUrl){var t=$("thumb");t.textContent="";if(dataUrl){t.appendChild(el("img",{src:dataUrl,alt:"Your photo"}));$("photo").classList.add("has");$("photo-t").textContent="Photo added";$("photo-s").textContent="Tap to change";$("photo-a").textContent="Change"}else{t.innerHTML=svg("cam",22);$("photo").classList.remove("has");$("photo-a").textContent="Add";$("photo-t").textContent="Add a photo";photoSub()}}
+  // safety note only when the chosen symptom could be dangerous
+  function photoSub(){if(state.image)return;var risky=state.chips.indexOf("Sparks or burning smell")>=0||state.chips.indexOf("Water leaking")>=0;$("photo-s").textContent=risky?"Optional · only if it's safe to go near":"Optional"}
   $("file").addEventListener("change",function(e){var f=e.target.files&&e.target.files[0];if(!f)return;var img=new Image();var url=URL.createObjectURL(f);img.onload=function(){var s=Math.min(1,1024/Math.max(img.width,img.height));var c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);state.image=c.toDataURL("image/jpeg",0.8);URL.revokeObjectURL(url);setPhoto(state.image);$("err").textContent="";ev("photo_added")};img.onerror=function(){$("err").textContent="That photo couldn't be read. Try another."};img.src=url});
   // voice input where the browser supports it
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -441,9 +468,16 @@ textarea{flex:1;border:none;outline:none;resize:none;font:400 15px/1.45 Inter,sy
   $("up").addEventListener("click",function(){fb("up",this)});$("down").addEventListener("click",function(){fb("down",this)});
 
   // ---------- booked ----------
-  $("book").addEventListener("click",function(){var d=state.result;var gp=g(d);var urgent=d.urgency==="urgent"||d.urgency==="emergency";ev("book_click",{service:d.service.id,urgency:d.urgency});var p=gp.pro;var first=p[0].split(" ")[0];
-    $("b-when").textContent=(d.service.id==="inspection_visit"?"Inspection visit":d.service.pro)+" · "+slot(urgent).short+" · pay after service";$("b-init").textContent=p[0].split(" ").map(function(x){return x[0]}).join("");$("b-name").textContent=p[0];$("b-meta").textContent=p[1]+" · ★ "+p[2]+" · "+p[3]+" yrs";$("b-phone").textContent="+91 98XXX XX412";$("b-note").textContent=first+" will see your Fix Brief before arriving. No need to explain it all again.";
-    $("b-problem").textContent=d.brief.problem;$("b-tell").textContent=d.brief.tell_expert;$("b-ask").textContent=d.brief.ask;hist=[];show("s-booked")});
+  $("book").addEventListener("click",function(){var d=state.result;var gp=g(d);var urgent=d.urgency==="urgent"||d.urgency==="emergency";var insp=d.service.id==="inspection_visit";ev("book_click",{service:d.service.id,urgency:d.urgency});var p=gp.pro;var first=p[0].split(" ")[0];
+    $("b-id").textContent=(insp?"Inspection visit":d.service.name)+" · #SD-"+String(Math.floor(10000+Math.random()*89999));
+    var tr=$("track");tr.textContent="";[["Booked","done"],[first+" assigned","done"],["On the way","now"],["Fixed",""]].forEach(function(x){var st=el("div",{"class":"st "+x[1]});var dd=el("span",{"class":"d"});if(x[1]==="done")dd.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';st.appendChild(dd);st.appendChild(el("span",null,x[0]));tr.appendChild(st)});
+    $("b-init").textContent=p[0].split(" ").map(function(x){return x[0]}).join("");$("b-name").textContent=p[0];$("b-meta").textContent=p[1]+" · ★ "+p[2]+" · "+p[3]+" yrs";$("b-when").textContent=slot(urgent).short;
+    var sb=$("b-safe");sb.textContent="";if(urgent&&d.safety_steps&&d.safety_steps.length){var c=el("div",{"class":"danger",style:"background:#FFF8E6;border-color:#F3D58A;color:#5A4300"});var bb=el("b",{style:"color:#6B4A00"});bb.innerHTML=svg("warn",18,"#8A6100",2.2);bb.appendChild(document.createTextNode("Until "+first+" arrives"));c.appendChild(bb);var ol=document.createElement("ol");d.safety_steps.forEach(function(x){ol.appendChild(el("li",null,x))});c.appendChild(ol);sb.appendChild(c)}
+    $("b-seen").textContent=first+" can see this";$("b-problem").textContent=d.brief.problem;$("b-tell").textContent=d.brief.tell_expert;$("b-ask").textContent=d.brief.ask;$("b-notes").textContent="";$("b-notes-wrap").style.display="none";$("b-add").value="";
+    $("b-fee-l").textContent=insp?"Inspection fee":"Visit fee";$("b-fee").textContent="₹"+gp.fee;
+    paintIcons($("s-booked"));hist=[];show("s-booked")});
+  $("b-add-btn").addEventListener("click",function(){var v=$("b-add").value.trim();if(!v)return;var n=$("b-notes");n.textContent=(n.textContent?n.textContent+" · ":"")+v;$("b-notes-wrap").style.display="block";$("b-add").value="";ev("brief_note_added");toast("Added to the Fix Brief")});
+  $("b-home").addEventListener("click",function(){hist=[];show("s-home")});
   $("again").addEventListener("click",function(){state={chips:[],image:null,answers:[],result:null,feedback:null,source:"again"};document.querySelectorAll(".chip").forEach(function(b){b.classList.remove("sel");b.setAttribute("aria-pressed","false")});$("words").value="";$("file").value="";setPhoto(null);hist=["s-home"];ev("again");show("s-describe")});
 })();
 </script>
