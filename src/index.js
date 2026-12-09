@@ -129,6 +129,29 @@ function tooMany(ip) {
   return recent.length > LIMIT;
 }
 
+const RULE_FALLBACK = {
+  gas_leak: ["inspection_visit", "possible cooking gas leak", "You may have a gas leak. Your safety comes first: follow the steps above before anything else."],
+  fire_smoke: ["switch_socket_repair", "possible electrical fire or smoke", "Smoke or fire near electrics is dangerous. Follow the steps above first; an electrician can check it once it's safe."],
+  sparks_burning: ["switch_socket_repair", "sparking or burning in the wiring", "Sparks or a burning smell usually mean a loose or overheating connection. Keep the power off until an electrician checks it."],
+  electric_shock: ["wiring_mcb", "electric leakage (shock risk)", "Getting a shock means current is leaking somewhere. Keep the power off until an electrician checks the earthing."],
+  water_near_power: ["wiring_mcb", "water near electrical points", "Water near switches or wiring can cause shocks. Keep the power off in that area until it's checked."],
+  flooding: ["pipe_leak", "major water leak", "A burst or major leak can damage your home fast. Close the main valve, then a plumber can fix it."],
+};
+function rulesOnly(userText) {
+  const safety = applySafety(userText, { urgency: "soon", likely_issue: "", explanation: "", safety_steps: [] });
+  if (!safety.safety_rules.length) return null;
+  const [sid, issue, expl] = RULE_FALLBACK[safety.safety_rules[0]] || RULE_FALLBACK.sparks_burning;
+  const service = byId(SERVICE_IDS.has(sid) ? sid : "inspection_visit");
+  return {
+    likely_issue: issue, explanation: expl, confidence: "medium", confidence_reason: "from your description",
+    in_scope: true, seen_in_photo: [], from_words: [],
+    service: { id: service.id, name: service.name, pro: service.pro, group: service.group },
+    urgency: safety.urgency, safety_steps: safety.safety_steps, safety_rules: safety.safety_rules, follow_up: null,
+    brief: { problem: issue, tell_expert: `Customer reported: ${userText.replace(/\s+/g, " ").slice(0, 200)}`, ask: "Is it safe to use the power again, and what needs replacing?" },
+    model: "rules_only", ms: 0,
+  };
+}
+
 async function diagnose(request, env) {
   if (!env.GEMINI_KEY) return json({ error: "The server has no GEMINI_KEY yet." }, 500);
   if (Number(request.headers.get("content-length") || 0) > 3_000_000) return json({ error: "That photo is too large. Try another." }, 413);
@@ -161,6 +184,12 @@ async function diagnose(request, env) {
     ({ model, parsed: ai } = await callGemini(env, parts));
   } catch (e) {
     console.log(JSON.stringify({ event: "diagnose_error", message: e.message, detail: e.detail, status: e.status }));
+    // Safety must not depend on the AI being up: if the customer's words show danger, answer from the rules alone.
+    const fallback = rulesOnly(`${userWords}\n${answers.map((a) => a.a).join(" ")}`);
+    if (fallback) {
+      console.log(JSON.stringify({ event: "diagnose", source: "rules_only", service: fallback.service.id, urgency: fallback.urgency, safety_rules: fallback.safety_rules }));
+      return json(fallback);
+    }
     const busy = e.status === 429;
     return json({ error: busy ? "Lots of people are using this right now. Try again in a minute." : "Couldn't diagnose that just now. Try again." }, busy ? 429 : 502);
   }
@@ -183,6 +212,8 @@ async function diagnose(request, env) {
   if (ai.follow_up_options.length < 2) ai.follow_up_options = ["Yes", "No", "Not sure"];
   if (answers.length) { ai.follow_up_question = ""; ai.follow_up_options = []; }
   const safety = applySafety(`${userWords}\n${answers.map((a) => a.a).join(" ")}`, ai);
+  // never tell someone with a fire or gas emergency "this isn't a home repair"
+  if (safety.urgency === "emergency") ai.in_scope = true;
   const service = byId(ai.service_id);
   const result = {
     likely_issue: ai.likely_issue,

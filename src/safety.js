@@ -12,7 +12,7 @@ export const RULES = [
   },
   {
     id: "gas_leak", level: "emergency",
-    match: /\b(gas (leak|leakage|smell)|lpg|gas ki (smell|badbu)|cylinder leak|smell of gas|smell gas)\b/i,
+    match: /\b(lpg|gas\b.{0,30}\b(leak|leakage|smell|smells|badbu|boo|bu)|(smell|smells|badbu|boo)\b.{0,30}\bgas|cylinder\b.{0,30}\b(leak|leakage|smell|badbu|boo)|(smell|badbu)\b.{0,30}\bcylinder)\b/i,
     // AC / fridge refrigerant "gas" is not cooking gas, unless cooking gas is also mentioned
     onlyIf: (t) => /\b(lpg|cylinder|stove|chulha|burner|cooking gas|png|pipeline)\b/i.test(t)
       || !/\b(ac|a\.c\.?|air ?conditioner|fridge|refrigerator|refrigerant|cooling|thanda)\b/i.test(t),
@@ -20,7 +20,7 @@ export const RULES = [
   },
   {
     id: "sparks_burning", level: "urgent",
-    match: /(spark|sparking|chingari|burning smell|burnt smell|jalne ki|jal gaya|jal raha|melt|melting|short circuit|shot circuit|black marks?|scorch)/i,
+    match: /(spark|sparking|chingari|burning smell|burnt smell|smells? (of |like )?(burn|burnt|burning)|plastic smell|jalne ki|jal gaya|jal raha|melt|melting|short circuit|shot circuit|black marks?|scorch)/i,
     steps: ["Switch off the MCB for that room", "Don't touch the switch, socket or wire", "Keep children away from it"],
   },
   {

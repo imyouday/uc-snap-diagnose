@@ -22,7 +22,7 @@ const T=[
 ];
 let fails=0;const check=(t,exp)=>{const got=applySafety(t,ai).safety_rules.join(",");const ok=got===(exp||"");if(!ok)fails++;console.log(ok?"PASS":"FAIL",(got||"-").padEnd(22),"want",(exp||"-").padEnd(18),t)};
 for (const [t,exp] of T) check(t,exp);
-const more=[["no smoke, but I can smell gas from the stove","gas_leak"],["there is no water leak near the switch",""],["koi chingari nahi hai",""],["light is not working and switch has black marks","sparks_burning"]];
+const more=[["kitchen me gas cylinder ke paas se smell aa rahi hai","gas_leak"],["cylinder leak ho raha hai","gas_leak"],["there is a gas smell","gas_leak"],["AC smells like burning","sparks_burning"],["gas stove burner not lighting",""],["no smoke, but I can smell gas from the stove","gas_leak"],["there is no water leak near the switch",""],["koi chingari nahi hai",""],["light is not working and switch has black marks","sparks_burning"]];
 for (const [t,exp] of more) check(t,exp);
 const r2=applySafety("tap leaking",{urgency:"emergency",likely_issue:"",explanation:"",safety_steps:[]});const capOk=r2.urgency==="urgent";if(!capOk)fails++;console.log(capOk?"PASS":"FAIL","AI alone cannot declare an emergency ->",r2.urgency);
 console.log(fails?`${fails} failed`:"All safety tests passed");process.exit(fails?1:0);
