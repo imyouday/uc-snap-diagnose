@@ -22,6 +22,14 @@ Your job:
 6. If confidence is low AND no answers have been given yet, ask ONE short follow_up_question with 2-3 options that would change your answer. The question must never require touching anything dangerous. Otherwise leave follow_up_question empty.
 7. seen_in_photo: what you actually see in the photo (empty if no photo). from_words: key facts taken from the customer's words (room, how long, what happens). Never guess the room from a photo.
 8. Write a short Fix Brief the professional will read: problem, what to tell the expert, and 1-2 questions to ask.
+
+How to write (the customer reads this on a phone):
+- likely_issue: max 7 words, plain words, starts lower-case, no "Likely". Example: "loose wiring inside the switch".
+- explanation: max 2 short sentences, speak to the customer as "you"/"your", never "the customer". Say what is happening and why it matters.
+- confidence_reason: max 5 words naming the evidence, e.g. "scorch marks + sparking" or "AC runs, no cold air".
+- seen_in_photo and from_words: 1-3 word tags each, max 3 tags, e.g. "Kitchen", "Sparks", "2 years no service". Never copy whole sentences.
+- follow_up_question: max 10 words; options max 3 words each.
+- Fix Brief fields: one sentence each, written for the professional.
 Do not quote prices. Do not promise arrival times. Do not suggest DIY repairs.
 
 SERVICE LIST (id: name — typical symptoms):
@@ -33,6 +41,7 @@ const RESPONSE_SCHEMA = {
     likely_issue: { type: "STRING" },
     explanation: { type: "STRING" },
     confidence: { type: "STRING", enum: ["high", "medium", "low"] },
+    confidence_reason: { type: "STRING" },
     seen_in_photo: { type: "ARRAY", items: { type: "STRING" } },
     from_words: { type: "ARRAY", items: { type: "STRING" } },
     service_id: { type: "STRING" },
@@ -134,6 +143,7 @@ async function diagnose(request, env) {
     likely_issue: ai.likely_issue,
     explanation: ai.explanation,
     confidence: ai.confidence,
+    confidence_reason: String(ai.confidence_reason || "").slice(0, 60),
     seen_in_photo: image ? (ai.seen_in_photo || []).slice(0, 4) : [],
     from_words: (ai.from_words || []).slice(0, 4),
     service: { id: service.id, name: service.name, pro: service.pro, group: service.group },

@@ -3,166 +3,446 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
 <title>Snap & Diagnose · concept</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#EDEDED;font-family:Inter,system-ui,sans-serif;color:#0F0F0F}
-.phone{max-width:420px;min-height:100vh;margin:0 auto;background:#fff;display:flex;flex-direction:column}
-.screen{flex:1;display:none;flex-direction:column;gap:16px;padding:20px 20px 24px}
+:root{--ink:#0F0F0F;--ink2:#545454;--ink3:#757575;--line:#E3E3E3;--tile:#F5F5F5;--purple:#6E42E5;--purple-bg:#F1ECFF;--purple-ink:#3D1FA3;--green:#0B7A3B;--green-bg:#E8F6EE;--red:#B3261E;--red-bg:#FDEDEC;--red-line:#F5C2BE;--amber-bg:#FFF4D6;--amber-ink:#6B4A00}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#E9E9E9;font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+button{font-family:inherit;color:inherit}
+.phone{position:relative;max-width:420px;min-height:100vh;margin:0 auto;background:#fff;overflow-x:hidden}
+.screen{display:none;min-height:100vh;flex-direction:column}
 .screen.on{display:flex}
-.top{display:flex;align-items:center;gap:12px}
-.back{width:40px;height:40px;border-radius:50%;border:1px solid #E3E3E3;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
-.kicker{font-size:12px;font-weight:600;color:#4A2BB8}
-h1{margin:0;font-size:22px;font-weight:700;line-height:1.25}
-h2{margin:0;font-size:17px;font-weight:700}
-p{margin:0}
-.muted{color:#595959;font-size:13px}
-.btn{height:52px;border-radius:12px;border:none;background:#0F0F0F;color:#fff;font:600 16px Inter,system-ui,sans-serif;cursor:pointer;width:100%}
-.btn:disabled{background:#9A9A9A;cursor:not-allowed}
-.btn.ghost{background:#fff;color:#0F0F0F;border:1px solid #D6D6D6}
-.link{background:none;border:none;font:600 14px Inter,system-ui,sans-serif;text-decoration:underline;cursor:pointer;color:#0F0F0F;padding:10px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border-radius:999px;padding:10px 14px;border:1px solid #D6D6D6;background:#fff;font:500 14px Inter,system-ui,sans-serif;cursor:pointer;color:#0F0F0F}
-.chip.sel{background:#0F0F0F;color:#fff;border-color:#0F0F0F}
-.field{border:1.5px solid #0F0F0F;border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start}
-textarea{flex:1;border:none;outline:none;resize:none;font:400 15px/1.4 Inter,system-ui,sans-serif;min-height:66px}
-.card{background:#F5F5F5;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
-.card.line{background:#fff;border:1px solid #E3E3E3}
-.label{font-size:12px;font-weight:600;color:#595959}
-.danger{background:#FDECEC;border:1px solid #F2B8B8;border-radius:16px;padding:14px 16px;color:#5C1212;display:flex;flex-direction:column;gap:6px}
-.danger b{color:#A21C1C}
-.danger ol{margin:0;padding-left:20px;font-size:14px;line-height:1.5}
-.tag{display:inline-block;border-radius:999px;padding:6px 11px;font-size:13px;font-weight:500;margin:2px 4px 2px 0}
-.tag.ai{background:#F1EDFF;color:#3A2196}.tag.w{background:#F5F5F5;color:#3D3D3D}
-.photo{border:1.5px dashed #BDBDBD;background:#FAFAFA;border-radius:14px;padding:12px;display:flex;align-items:center;gap:12px;cursor:pointer}
-.photo img{width:56px;height:56px;object-fit:cover;border-radius:10px}
-.thumb{width:56px;height:56px;border-radius:12px;background:#fff;border:1px solid #E3E3E3;display:flex;align-items:center;justify-content:center}
-.hero{background:#0F0F0F;color:#fff;border-radius:18px;padding:18px;display:flex;align-items:center;gap:14px;cursor:pointer;border:none;text-align:left;font-family:inherit;width:100%}
-.hero .ic{width:52px;height:52px;border-radius:14px;background:#5B34D6;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.spin{width:36px;height:36px;border:4px solid #E9E4FF;border-top-color:#5B34D6;border-radius:50%;animation:s 0.9s linear infinite}
-@keyframes s{to{transform:rotate(360deg)}}
-.err{color:#A21C1C;font-size:13px;min-height:18px}
+h1,h2,h3,p{margin:0}
+.muted{color:var(--ink2);font-size:13px;line-height:1.45}
+.pad{padding:0 20px}
 .grow{flex:1}
-.pill{align-self:flex-start;font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px}
-.pill.high{background:#E7F5EC;color:#145C2B}.pill.medium{background:#FFF4D6;color:#6B4A00}.pill.low{background:#F5F5F5;color:#3D3D3D}
-.fb{display:flex;align-items:center;justify-content:center;gap:12px;font-size:13px;color:#595959}
-.fb button{width:44px;height:44px;border-radius:50%;border:1px solid #D6D6D6;background:#fff;cursor:pointer;font-size:18px}
-.fb button.on{background:#0F0F0F;color:#fff}
-.note{font-size:11px;color:#6B6B6B;text-align:center}
+
+/* Home header (dark, like the app's top bar) */
+.hdr{background:#000;color:#fff;padding:18px 20px 22px;display:flex;flex-direction:column;gap:16px}
+.hdr-top{display:flex;align-items:center;gap:12px}
+.addr{flex:1;min-width:0}
+.addr b{display:block;font-size:22px;font-weight:800;letter-spacing:-.2px}
+.addr span{display:flex;align-items:center;gap:6px;font-size:14px;color:#E6E6E6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.avatar{width:46px;height:46px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.search{display:flex;align-items:center;gap:12px;height:52px;border-radius:999px;background:#fff;border:1px solid var(--line);padding:0 20px;color:var(--ink3);font-size:16px}
+.page-title{padding:22px 20px 0;font-size:26px;font-weight:800;letter-spacing:-.3px}
+
+/* Snap & Diagnose entry card */
+.snap{margin:18px 20px 0;background:#111;color:#fff;border-radius:20px;padding:16px;display:flex;align-items:center;gap:14px;border:none;text-align:left;cursor:pointer;width:calc(100% - 40px);position:relative;overflow:hidden}
+.snap::after{content:"";position:absolute;right:-40px;top:-40px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,rgba(110,66,229,.55),rgba(110,66,229,0) 70%)}
+.snap .ic{width:54px;height:54px;border-radius:16px;background:var(--purple);display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative;z-index:1}
+.snap .tx{display:flex;flex-direction:column;gap:3px;position:relative;z-index:1;flex:1}
+.snap .k{font-size:12px;font-weight:700;color:#C8B8FF;display:flex;align-items:center;gap:6px}
+.snap .k i{font-style:normal;background:#2C2C2C;color:#fff;font-size:10px;padding:2px 7px;border-radius:999px}
+.snap .t{font-size:18px;font-weight:800;letter-spacing:-.2px}
+.snap .s{font-size:13px;color:#CFCFCF}
+.snap .go{position:relative;z-index:1;width:34px;height:34px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/* Service tiles */
+.sec{padding:26px 20px 0}
+.sec h2{font-size:20px;font-weight:800;letter-spacing:-.2px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 10px}
+.grid.g3{grid-template-columns:repeat(3,1fr)}
+.tile{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:none;padding:0;cursor:pointer}
+.tile .box{width:100%;aspect-ratio:1/1;border-radius:14px;background:var(--tile);display:flex;align-items:center;justify-content:center}
+.tile span{font-size:12.5px;line-height:1.25;text-align:center;color:var(--ink)}
+.recent{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:16px;padding:12px}
+.recent .rb{margin-left:auto;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;font-weight:700;font-size:14px;color:var(--purple);cursor:pointer}
+.legal{font-size:11px;color:var(--ink3);text-align:center;padding:22px 24px 0;line-height:1.5}
+
+/* Bottom nav */
+.nav{position:sticky;bottom:0;margin-top:auto;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:8px 4px calc(10px + env(safe-area-inset-bottom));z-index:5}
+.nav button{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;color:var(--ink3);cursor:pointer;padding:4px 0}
+.nav button.on{color:var(--ink);font-weight:700}
+.nav-sp{height:24px}
+
+/* Flow screens */
+.bar{display:flex;align-items:center;gap:12px;padding:14px 16px 10px;position:sticky;top:0;background:#fff;z-index:4}
+.back{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.bar .k{font-size:12px;font-weight:700;color:var(--purple)}
+.bar h1{font-size:21px;font-weight:800;letter-spacing:-.2px;line-height:1.2}
+.body{padding:6px 20px 20px;display:flex;flex-direction:column;gap:18px}
+.lbl{font-size:16px;font-weight:700;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:7px;border-radius:999px;padding:9px 14px;border:1px solid #D6D6D6;background:#fff;font-size:14px;font-weight:500;cursor:pointer}
+.chip.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip.sel svg{stroke:#fff}
+.field{border:1.5px solid #CFCFCF;border-radius:16px;padding:12px 12px 12px 14px;display:flex;gap:10px;align-items:flex-start;transition:border-color .15s}
+.field:focus-within{border-color:var(--ink)}
+textarea{flex:1;border:none;outline:none;resize:none;font:400 15px/1.45 Inter,system-ui,sans-serif;min-height:68px;background:none}
+.mic{width:40px;height:40px;border-radius:50%;border:none;background:var(--tile);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.mic.rec{background:var(--red);animation:pulse 1.2s infinite}
+.mic.rec svg{stroke:#fff}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(179,38,30,.15)}}
+.hint{font-size:12.5px;color:var(--ink3);margin-top:7px}
+.photo{border:1.5px dashed #C4C4C4;background:#FAFAFA;border-radius:16px;padding:12px;display:flex;align-items:center;gap:12px;cursor:pointer}
+.photo.has{border-style:solid;border-color:var(--line);background:#fff}
+.photo .th{width:58px;height:58px;border-radius:12px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
+.photo .th img{width:100%;height:100%;object-fit:cover}
+.photo .act{margin-left:auto;font-size:14px;font-weight:700;color:var(--purple);background:none;border:none;cursor:pointer;padding:8px}
+.priv{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink3)}
+.foot{position:sticky;bottom:0;background:#fff;padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid #F0F0F0;display:flex;flex-direction:column;gap:6px;z-index:4;margin-top:auto}
+.btn{height:54px;border-radius:14px;border:none;background:var(--ink);color:#fff;font-size:16px;font-weight:700;cursor:pointer;width:100%}
+.btn.purple{background:var(--purple)}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid #D6D6D6;height:50px;font-weight:600}
+.btn.red{background:var(--red)}
+.link{background:none;border:none;font-size:14px;font-weight:700;color:var(--ink);text-decoration:underline;cursor:pointer;padding:8px}
+.err{color:var(--red);font-size:13px;min-height:0}
+.err:not(:empty){min-height:18px}
+
+/* Analysing */
+.steps{display:flex;flex-direction:column;gap:14px;padding:26px 4px}
+.step{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--ink3)}
+.step .dot{width:26px;height:26px;border-radius:50%;border:2px solid #DADADA;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.step.now{color:var(--ink);font-weight:600}
+.step.now .dot{border-color:#E4DBFF;border-top-color:var(--purple);animation:spin .8s linear infinite}
+.step.done{color:var(--ink)}
+.step.done .dot{background:var(--purple);border-color:var(--purple)}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Result */
+.card{background:var(--tile);border-radius:18px;padding:15px 16px;display:flex;flex-direction:column;gap:8px}
+.card.line{background:#fff;border:1px solid var(--line)}
+.cap{font-size:12px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.4px}
+.danger{background:var(--red-bg);border:1px solid var(--red-line);border-radius:18px;padding:15px 16px;color:#5C1212;display:flex;flex-direction:column;gap:8px}
+.danger b{color:var(--red);font-size:16px;display:flex;align-items:center;gap:8px}
+.danger ol{margin:0;padding-left:20px;font-size:14.5px;line-height:1.55}
+.danger .sm{font-size:12.5px;color:#7A2020}
+.danger a{display:flex;align-items:center;justify-content:center;gap:8px;height:46px;border-radius:12px;background:var(--red);color:#fff;font-weight:700;text-decoration:none;font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{border-radius:999px;padding:6px 11px;font-size:13px;font-weight:500}
+.tag.ai{background:var(--purple-bg);color:var(--purple-ink)}
+.tag.w{background:#fff;color:#3D3D3D;border:1px solid var(--line)}
+.sub{font-size:12px;font-weight:600;color:var(--ink3);margin-top:2px}
+.conf{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--ink2)}
+.pill{font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px}
+.pill.high{background:var(--green-bg);color:var(--green)}.pill.medium{background:var(--amber-bg);color:var(--amber-ink)}.pill.low{background:#EFEFEF;color:#3D3D3D}
+.svc{display:flex;gap:12px;align-items:center}
+.svc .ic{width:48px;height:48px;border-radius:12px;background:var(--tile);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.svc b{font-size:16px}
+.row{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink2)}
+.row svg{flex-shrink:0}
+.price{font-weight:700;color:var(--ink)}
+.fb{display:flex;align-items:center;justify-content:center;gap:12px;font-size:13px;color:var(--ink2);padding:4px 0 2px}
+.fb button{width:42px;height:42px;border-radius:50%;border:1px solid #D6D6D6;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.fb button.on{background:var(--ink);border-color:var(--ink)}
+.fb button.on svg{stroke:#fff}
+.thanks{font-size:13px;color:var(--green);font-weight:600;text-align:center}
+
+/* Booking done / confirmed */
+.okhead{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:28px 20px 6px}
+.okhead .tick{width:64px;height:64px;border-radius:50%;background:var(--green-bg);display:flex;align-items:center;justify-content:center}
+.okhead h1{font-size:24px;font-weight:800}
+.kv{display:flex;justify-content:space-between;font-size:14px;padding:10px 0;border-top:1px solid #EAEAEA}
+.kv span:first-child{color:var(--ink2)}
+.stars{display:flex;gap:6px}
+.stars button{background:none;border:none;padding:2px;cursor:pointer}
+.nudge{border-radius:20px;padding:16px;background:linear-gradient(135deg,#1A1033,#111);color:#fff;display:flex;flex-direction:column;gap:10px}
+.nudge .row1{display:flex;gap:12px;align-items:center}
+.nudge .k{font-size:12px;font-weight:700;color:#C8B8FF}
+.nudge h3{font-size:18px;font-weight:800}
+.nudge p{font-size:14px;color:#DADADA;line-height:1.45}
+.nudge .sm{font-size:12px;color:#A9A9A9}
+.nudge .btns{display:flex;gap:10px}
+.nudge .btns button{flex:1;height:46px;border-radius:12px;font-weight:700;font-size:15px;cursor:pointer;border:none}
+.pro{display:flex;align-items:center;gap:12px}
+.pro .av{width:52px;height:52px;border-radius:50%;background:var(--purple-bg);color:var(--purple-ink);font-weight:800;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.pro .call{margin-left:auto;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center}
+.info{background:var(--purple-bg);color:var(--purple-ink);border-radius:14px;padding:12px 14px;font-size:13.5px;font-weight:500;display:flex;gap:10px;align-items:center}
+.brief .it{padding:12px 0;border-top:1px solid #E6E6E6}
+.brief .it:first-of-type{border-top:none;padding-top:4px}
+.brief .it div:last-child{font-size:14.5px;line-height:1.45;margin-top:3px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;white-space:nowrap}
+.toast.on{opacity:1}
 .sr{position:absolute;left:-9999px}
 </style>
 </head>
 <body>
 <div class="phone">
 
-<!-- 1 Home -->
-<section class="screen on" id="s-home">
-  <div class="top"><div class="grow"><div style="font-weight:700">Home ▾</div><div class="muted">Concept demo · not the real Urban Company app</div></div></div>
-  <button class="hero" id="go-start" type="button">
-    <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
-    <span style="display:flex;flex-direction:column;gap:4px">
-      <span style="font-size:11px;font-weight:600;color:#C9BCFF">Snap &amp; Diagnose</span>
-      <span style="font-size:17px;font-weight:700">Something's wrong? Show us</span>
-      <span style="font-size:13px;color:#CFCFCF">Big or small, from sparks to a dripping tap</span>
-    </span>
+<!-- 0 · Booking complete (journey entry: first booking done → discover Snap & Diagnose) -->
+<section class="screen" id="s-done">
+  <div class="okhead">
+    <div class="tick"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0B7A3B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h1>Booking complete</h1>
+    <p class="muted">Your repair has been marked done.</p>
+  </div>
+  <div class="body">
+    <div class="card line" style="gap:0">
+      <div style="display:flex;align-items:center;gap:12px;padding-bottom:12px">
+        <div class="svc"><div class="ic" data-icon="ac"></div></div>
+        <div><b style="font-size:16px">Split AC repair</b><div class="muted">Today, 2:30 PM · Suresh M.</div></div>
+      </div>
+      <div class="kv"><span>Booking ID</span><span>#HF-40821</span></div>
+      <div class="kv"><span>Total paid</span><span style="font-weight:700">₹599</span></div>
+      <div class="kv" style="align-items:center"><span>Rate your service</span><span class="stars" id="stars"></span></div>
+    </div>
+    <div class="nudge">
+      <div class="row1"><div class="snap" style="all:unset"><span class="ic" style="width:46px;height:46px;border-radius:14px;background:var(--purple);display:flex;align-items:center;justify-content:center" data-icon="camw"></span></div>
+        <div><div class="k">New · Snap &amp; Diagnose</div><h3>Next time something breaks</h3></div></div>
+      <p>Snap it here. We'll tell you what it is, how urgent it is and who fixes it.</p>
+      <p class="sm">Find it any time on your home screen and in Repairs.</p>
+      <div class="btns"><button type="button" id="done-try" style="background:#fff;color:#111">Show me how</button><button type="button" id="done-ok" style="background:#2A2A2A;color:#fff">Got it</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 1 · Home -->
+<section class="screen" id="s-home">
+  <div class="hdr">
+    <div class="hdr-top">
+      <div class="addr"><b>Home</b><span>Kothrud, Pune, Maharashtra <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></span></div>
+      <div class="avatar" data-icon="user"></div>
+    </div>
+    <div class="search" role="search" data-icon-before="search">Search for a service</div>
+  </div>
+  <button class="snap" type="button" data-start="home">
+    <span class="ic" data-icon="camw"></span>
+    <span class="tx"><span class="k">Snap &amp; Diagnose <i>New</i></span><span class="t">Something's wrong? Show us</span><span class="s">Big or small, from sparks to a dripping tap</span></span>
+    <span class="go" data-icon="arrow"></span>
   </button>
-  <div class="card"><span class="label">How it works</span><p style="font-size:14px;line-height:1.5">Pick what you see, add a few words (Hindi or English) and a photo if it's safe. You'll get what it likely is, how urgent it is, and which service fixes it.</p></div>
-  <div class="grow"></div>
-  <p class="note">Built for a product case study. Photos and text are processed by Google Gemini and not stored by this app.</p>
+  <div class="sec"><div class="grid" id="home-grid"></div></div>
+  <div class="sec"><h2>Recent</h2>
+    <div class="recent"><div class="svc"><div class="ic" data-icon="ac"></div></div><div><b style="font-size:15px">Split AC repair</b><div class="muted">2 weeks ago · Rated 5★</div></div><button class="rb" type="button" data-toast="Rebooking isn't part of this demo">Rebook</button></div>
+  </div>
+  <p class="legal">Concept demo for a product case study. Not the real Urban Company app. Prices, slots and professionals are illustrative.</p>
+  <div class="nav-sp"></div>
+  <nav class="nav" data-nav="home"></nav>
 </section>
 
-<!-- 2 Describe -->
+<!-- 2 · Repairs tab -->
+<section class="screen" id="s-repairs">
+  <div class="page-title">Repairs</div>
+  <div class="pad" style="padding-top:14px"><div class="search" role="search" data-icon-before="search">Search for a service</div></div>
+  <button class="snap" type="button" data-start="repairs">
+    <span class="ic" data-icon="camw"></span>
+    <span class="tx"><span class="k">Snap &amp; Diagnose <i>New</i></span><span class="t">Not sure what's broken?</span><span class="s">Show us. We'll find the right expert.</span></span>
+    <span class="go" data-icon="arrow"></span>
+  </button>
+  <div class="sec"><div class="grid g3" id="rep-grid"></div></div>
+  <div class="nav-sp"></div>
+  <nav class="nav" data-nav="repairs"></nav>
+</section>
+
+<!-- 3 · Describe -->
 <section class="screen" id="s-describe">
-  <div class="top"><button class="back" data-go="s-home" aria-label="Back" type="button">‹</button><div class="grow"><div class="kicker">Snap &amp; Diagnose</div><h1>What's the problem?</h1></div></div>
-  <div><h2 style="margin-bottom:10px">What do you see?</h2>
-    <div class="chips" id="chips"></div></div>
-  <div><h2 style="margin-bottom:10px"><label for="words">Tell us a bit more</label></h2>
-    <div class="field"><textarea id="words" maxlength="1500" placeholder="kitchen switch se chingari aa rahi hai"></textarea></div>
-    <div class="muted" style="margin-top:6px">Type in Hindi or English. Where is it, and what happens?</div></div>
-  <label class="photo" for="file">
-    <span class="thumb" id="thumb"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0F0F0F" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
-    <span style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:600" id="photo-t">Add a photo (optional)</span><span class="muted">Only if it's safe to go near it</span></span>
-  </label>
-  <input class="sr" type="file" id="file" accept="image/*" capture="environment">
-  <div class="grow"></div>
-  <div class="err" id="err" role="alert"></div>
-  <button class="btn" id="diagnose" type="button">Diagnose</button>
+  <div class="bar"><button class="back" type="button" aria-label="Back" data-back></button><div><div class="k">Snap &amp; Diagnose</div><h1>What's the problem?</h1></div></div>
+  <div class="body">
+    <div><div class="lbl">What do you see?</div><div class="chips" id="chips"></div></div>
+    <div><div class="lbl"><label for="words">Tell us a bit more</label></div>
+      <div class="field"><textarea id="words" maxlength="1500" placeholder="e.g. kitchen switch se chingari aa rahi hai"></textarea><button class="mic" id="mic" type="button" aria-label="Speak instead" hidden></button></div>
+      <div class="hint" id="hint">Type in Hindi or English. Where is it, and what happens?</div></div>
+    <div>
+      <label class="photo" for="file" id="photo">
+        <span class="th" id="thumb" data-icon="cam"></span>
+        <span style="display:flex;flex-direction:column;gap:2px"><b style="font-size:15px" id="photo-t">Add a photo</b><span class="muted" id="photo-s">Optional · only if it's safe to go near it</span></span>
+        <span class="act" id="photo-a" aria-hidden="true">Add</span>
+      </label>
+      <input class="sr" type="file" id="file" accept="image/*" capture="environment">
+    </div>
+    <div class="priv"><span data-icon="lock"></span>Photos are only used to diagnose your problem.</div>
+  </div>
+  <div class="foot"><div class="err" id="err" role="alert"></div><button class="btn" id="diagnose" type="button">Diagnose</button></div>
 </section>
 
-<!-- 3 Checking / question -->
+<!-- 4 · Analysing / one question -->
 <section class="screen" id="s-check">
-  <div class="top"><button class="back" data-go="s-describe" aria-label="Back" type="button">‹</button><div class="grow"><div class="kicker">Snap &amp; Diagnose</div><h1>Checking your problem</h1></div></div>
-  <div id="check-loading" style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:40px 0"><div class="spin"></div><span class="muted">Looking at your photo and words…</span></div>
-  <div id="check-q" style="display:none;flex-direction:column;gap:14px">
-    <div id="q-safety"></div>
-    <div id="q-tags"></div>
-    <div class="card" style="gap:12px"><span class="label">One quick question</span><h2 id="q-text"></h2><div id="q-opts" style="display:grid;gap:8px"></div></div>
-    <p class="muted" style="text-align:center">We only ask when we're not sure.</p>
+  <div class="bar"><button class="back" type="button" aria-label="Back" data-back></button><div><div class="k">Snap &amp; Diagnose</div><h1 id="check-h">Checking your problem</h1></div></div>
+  <div class="body">
+    <div class="steps" id="steps"></div>
+    <div id="check-q" style="display:none;flex-direction:column;gap:16px">
+      <div id="q-safety"></div>
+      <div id="q-tags"></div>
+      <div class="card line" style="gap:12px;border-color:#D9CCFF">
+        <div class="cap" style="color:var(--purple)">One quick question</div>
+        <h2 id="q-text" style="font-size:18px;font-weight:800;line-height:1.3"></h2>
+        <div class="muted" id="q-help"></div>
+        <div id="q-opts" style="display:grid;gap:8px"></div>
+      </div>
+      <p class="muted" style="text-align:center">We only ask when we're not sure. It takes one tap.</p>
+    </div>
   </div>
 </section>
 
-<!-- 4 Result -->
+<!-- 5 · Diagnosis -->
 <section class="screen" id="s-result">
-  <div class="top"><button class="back" data-go="s-describe" aria-label="Back" type="button">‹</button><div class="grow kicker">Snap &amp; Diagnose</div></div>
-  <div style="display:flex;flex-direction:column;gap:8px"><h1 id="r-title"></h1><span class="pill" id="r-conf"></span></div>
-  <div id="r-safety"></div>
-  <div class="card"><span class="label">What's happening</span><p id="r-expl" style="font-size:14px;line-height:1.5"></p><div id="r-tags"></div></div>
-  <div class="card line"><span class="label">Who fixes this</span><span id="r-service" style="font-size:16px;font-weight:700"></span><span class="muted">Price and slots are shown at booking</span></div>
-  <div class="grow"></div>
-  <button class="btn" id="book" type="button">Book</button>
-  <button class="link" id="not-right" type="button">Not quite right? Tell us more</button>
-  <div class="fb">Was this helpful? <button type="button" id="up" aria-label="Helpful">👍</button><button type="button" id="down" aria-label="Not helpful">👎</button></div>
-</section>
-
-<!-- 5 Booked + brief -->
-<section class="screen" id="s-booked">
-  <div style="display:flex;align-items:center;gap:12px"><div style="width:40px;height:40px;border-radius:50%;background:#E7F5EC;display:flex;align-items:center;justify-content:center;color:#1B7F3B;font-weight:700">✓</div><div><h1 style="font-size:20px">Booking requested</h1><div class="muted" id="b-pro"></div></div></div>
-  <div class="card" style="background:#F1EDFF;color:#3A2196;font-size:14px;font-weight:500">Your professional will see this Fix Brief before they arrive.</div>
-  <h2>Fix Brief</h2>
-  <div class="card" style="gap:0;padding:4px 16px">
-    <div style="padding:12px 0;border-bottom:1px solid #E3E3E3"><div class="label">Problem</div><div id="b-problem" style="font-size:14px"></div></div>
-    <div style="padding:12px 0;border-bottom:1px solid #E3E3E3"><div class="label">Tell the expert</div><div id="b-tell" style="font-size:14px"></div></div>
-    <div style="padding:12px 0"><div class="label">Ask</div><div id="b-ask" style="font-size:14px"></div></div>
+  <div class="bar"><button class="back" type="button" aria-label="Back" data-back></button><div class="k">Snap &amp; Diagnose</div></div>
+  <div class="body" style="padding-top:0">
+    <div style="display:flex;flex-direction:column;gap:8px"><h1 id="r-title" style="font-size:24px;font-weight:800;letter-spacing:-.3px;line-height:1.2"></h1><div class="conf" id="r-conf"></div></div>
+    <div id="r-safety"></div>
+    <div class="card"><div class="cap">What's happening</div><p id="r-expl" style="font-size:15px;line-height:1.5"></p><div id="r-tags"></div></div>
+    <div class="card line" style="gap:12px">
+      <div class="cap">Who fixes this</div>
+      <div class="svc"><div class="ic" id="r-icon"></div><div><b id="r-service"></b><div class="muted" id="r-pro"></div></div></div>
+      <div class="row"><span data-icon="tag"></span><span><span class="price" id="r-price"></span> · final quote before work starts</span></div>
+      <div class="row"><span data-icon="clock"></span><span id="r-slot"></span></div>
+    </div>
+    <div class="fb" id="fb">Was this helpful?<button type="button" id="up" aria-label="Helpful" data-icon="up"></button><button type="button" id="down" aria-label="Not helpful" data-icon="down"></button></div>
   </div>
-  <div class="grow"></div>
-  <p class="note">Demo only: no real booking is made.</p>
-  <button class="btn" id="again" type="button">Diagnose something else</button>
+  <div class="foot"><button class="btn" id="book" type="button">Book</button><button class="link" id="not-right" type="button">Not quite right? Tell us more</button></div>
 </section>
 
+<!-- 6 · Booking confirmed + Fix Brief -->
+<section class="screen" id="s-booked">
+  <div class="okhead" style="padding-top:22px">
+    <div class="tick"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0B7A3B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h1>Booking confirmed</h1>
+    <p class="muted" id="b-when"></p>
+  </div>
+  <div class="body">
+    <div class="card line">
+      <div class="pro"><div class="av" id="b-init"></div><div><b style="font-size:16px" id="b-name"></b><div class="muted" id="b-meta"></div><div class="muted" id="b-phone"></div></div><span class="call" data-icon="phone" aria-hidden="true"></span></div>
+    </div>
+    <div class="info"><span data-icon="doc"></span><span id="b-note"></span></div>
+    <div class="card brief">
+      <div class="cap" style="margin-bottom:2px">Fix Brief</div>
+      <div class="it"><div class="sub">Problem</div><div id="b-problem"></div></div>
+      <div class="it"><div class="sub">Tell the expert</div><div id="b-tell"></div></div>
+      <div class="it"><div class="sub">Ask</div><div id="b-ask"></div></div>
+    </div>
+    <p class="legal" style="padding-top:0">Demo only: no real booking is made and no one will visit.</p>
+  </div>
+  <div class="foot"><button class="btn" type="button" data-toast="Booking details aren't part of this demo">View booking</button><button class="link" id="again" type="button">Diagnose something else</button></div>
+</section>
+
+<div class="toast" id="toast" role="status"></div>
 </div>
 <script>
 (function(){
-  var CHIPS=["Sparks or burning smell","Water leaking","Not cooling","Not turning on","Strange noise","Something else"];
+  // ---------- icons ----------
+  var P={
+    cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+    arrow:'<path d="M9 6l6 6-6 6"/>',
+    back:'<path d="M15 6l-6 6 6 6"/>',
+    user:'<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1-3.8 3.8-5.5 7-5.5s6 1.7 7 5.5"/>',
+    search:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/>',
+    mic:'<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v2.5"/>',
+    lock:'<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/>',
+    tag:'<path d="M3.5 12.5V4.5h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.4"/>',
+    clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    up:'<path d="M7 11v9H4v-9zM7 11l4-7c1.5 0 2.3 1 2 2.5L12.5 10H19a1.8 1.8 0 011.8 2.1l-1.2 6.4A2 2 0 0117.6 20H7"/>',
+    down:'<path d="M7 13V4H4v9zM7 13l4 7c1.5 0 2.3-1 2-2.5L12.5 14H19a1.8 1.8 0 001.8-2.1l-1.2-6.4A2 2 0 0017.6 4H7"/>',
+    phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a1.5 1.5 0 01-1.6 1.5A16.5 16.5 0 013.5 5.6 1.5 1.5 0 015 4z"/>',
+    doc:'<path d="M6 3.5h8l4 4V20.5H6z"/><path d="M14 3.5v4h4M9 12h6M9 16h4"/>',
+    warn:'<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>',
+    ac:'<rect x="3" y="6" width="18" height="8" rx="2"/><path d="M6 11h12M8 17.5v2M12 17.5v2.5M16 17.5v2"/>',
+    wash:'<rect x="5" y="3.5" width="14" height="17" rx="2"/><circle cx="12" cy="13" r="4"/><path d="M8 6.5h2"/>',
+    elec:'<rect x="4" y="5" width="16" height="14" rx="2.5"/><path d="M9.5 10v2.5M14.5 10v2.5"/>',
+    plumb:'<path d="M4 8h9a3 3 0 013 3v2M4 8v4M13 4.5v3.5M19.5 16.5c0 1.7-1.3 3-3 3s-3-1.3-3-3c0-1.6 3-5 3-5s3 3.4 3 5z"/>',
+    carp:'<path d="M5 20.5V4h10v16.5M15 12h-2M3 20.5h14"/>',
+    paint:'<rect x="4" y="3.5" width="14" height="6" rx="1.5"/><path d="M18 6.5h2v5h-8v3M11 14.5h2v6h-2z"/>',
+    clean:'<path d="M14 3.5l-3 8M7 12h9l1.5 8.5h-12z"/>',
+    salon:'<circle cx="6.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/><path d="M8.5 16L19 4M15.5 16L5 4"/>',
+    all:'<circle cx="7" cy="7" r="1.4"/><circle cx="12" cy="7" r="1.4"/><circle cx="17" cy="7" r="1.4"/><circle cx="7" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="17" cy="12" r="1.4"/><circle cx="7" cy="17" r="1.4"/><circle cx="12" cy="17" r="1.4"/><circle cx="17" cy="17" r="1.4"/>',
+    home:'<path d="M4 11l8-6.5 8 6.5V20h-5.5v-5h-5v5H4z"/>',
+    beauty:'<circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V21M9 21h6"/>',
+    wrench:'<path d="M14.5 4.5a4.5 4.5 0 00-4.2 6L4 16.8 7.2 20l6.3-6.3a4.5 4.5 0 006-4.2l-2.8 2.8-3-3z"/>',
+    gift:'<rect x="4" y="9" width="16" height="11" rx="1"/><path d="M3.5 9h17v-3h-17zM12 6v14M12 6c-1-2.5-4.5-3-4.5-1s3 1 4.5 1c1.5 0 4.5 1 4.5-1s-3.5-1.5-4.5 1"/>',
+    star:'<path d="M12 3.5l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.8l6-.8z"/>',
+    spark:'<path d="M13 3L6 13.5h5L10 21l8-11.5h-5z"/>',
+    drop:'<path d="M12 3.5s6 6.6 6 10.5a6 6 0 01-12 0c0-3.9 6-10.5 6-10.5z"/>',
+    snow:'<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/>',
+    power:'<path d="M12 3.5v8M7 6.5a7 7 0 1010 0"/>',
+    noise:'<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9a4 4 0 010 6M18.5 6.5a7.5 7.5 0 010 11"/>',
+    q:'<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 114 2c-1 .6-1.6 1.1-1.6 2.3M12 16.8v.2"/>'
+  };
+  function svg(name,size,color,sw){return '<svg width="'+(size||22)+'" height="'+(size||22)+'" viewBox="0 0 24 24" fill="none" stroke="'+(color||"#0F0F0F")+'" stroke-width="'+(sw||1.8)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P[name]+'</svg>'}
+  function paintIcons(root){(root||document).querySelectorAll("[data-icon]").forEach(function(n){var k=n.getAttribute("data-icon");if(k==="camw")n.innerHTML=svg("cam",26,"#fff");else if(k==="arrow")n.innerHTML=svg("arrow",18,"#111",2.4);else if(k==="user")n.innerHTML=svg("user",24,"#333");else n.innerHTML=svg(k,["ac","wash","elec","plumb","carp","paint","clean","salon","all"].indexOf(k)>=0?28:18,k==="lock"?"#757575":"#0F0F0F")});document.querySelectorAll("[data-icon-before]").forEach(function(n){if(!n.querySelector("svg"))n.insertAdjacentHTML("afterbegin",svg("search",22,"#555",2))});document.querySelectorAll("[data-back]").forEach(function(n){n.innerHTML=svg("back",20,"#111",2.2)})}
+
+  // ---------- data ----------
+  var CHIPS=[["Sparks or burning smell","spark"],["Water leaking","drop"],["Not cooling","snow"],["Not turning on","power"],["Strange noise","noise"],["Something else","q"]];
+  var HOME_TILES=[["AC & appliance repair","ac"],["Electrician","elec"],["Plumber","plumb"],["Carpenter","carp"],["Painting & waterproofing","paint"],["Cleaning","clean"],["Salon at home","salon"],["All services","all"]];
+  var REP_TILES=[["AC & appliance repair","ac"],["Electrician","elec"],["Plumber","plumb"],["Carpenter","carp"],["Home installations","wrench"],["Painting & waterproofing","paint"]];
+  // Illustrative demo values per service group (visit fee, professional, icon)
+  var GROUP={
+    "AC repair":{fee:299,icon:"ac",pro:["Arjun Patil","AC technician",4.8,7]},
+    "Appliances":{fee:249,icon:"wash",pro:["Arjun Patil","Appliance technician",4.8,7]},
+    "Electrician":{fee:149,icon:"elec",pro:["Ravi Kumar","Electrician",4.8,6]},
+    "Plumbing":{fee:149,icon:"plumb",pro:["Imran Shaikh","Plumber",4.7,8]},
+    "Carpentry":{fee:149,icon:"carp",pro:["Mahesh Jadhav","Carpenter",4.8,9]},
+    "Other":{fee:199,icon:"wrench",pro:["Neha Kulkarni","Home inspection expert",4.9,5]}
+  };
+  var g=function(d){return GROUP[d.service.group]||GROUP.Other};
+
+  // ---------- helpers ----------
   var session=Math.random().toString(36).slice(2,10);
-  var state={chips:[],image:null,answers:[],result:null,feedback:null};
+  var state={chips:[],image:null,answers:[],result:null,feedback:null,source:"home"};
   var $=function(id){return document.getElementById(id)};
-  function go(id){document.querySelectorAll(".screen").forEach(function(s){s.classList.toggle("on",s.id===id)});window.scrollTo(0,0)}
+  var hist=[];
+  function show(id){document.querySelectorAll(".screen").forEach(function(s){s.classList.toggle("on",s.id===id)});window.scrollTo(0,0)}
+  function go(id){var cur=document.querySelector(".screen.on");if(cur&&cur.id!==id)hist.push(cur.id);show(id)}
+  function back(){var cur=document.querySelector(".screen.on").id;var to=hist.pop();if(cur==="s-result"||cur==="s-check"){to="s-describe";hist=hist.filter(function(h){return h!=="s-check"&&h!=="s-result"&&h!=="s-describe"})}show(to||"s-home")}
   function ev(type,extra){try{fetch("/api/event",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(Object.assign({type:type,session:session},extra||{}))})}catch(e){}}
   function el(tag,attrs,text){var n=document.createElement(tag);for(var k in (attrs||{}))n.setAttribute(k,attrs[k]);if(text!=null)n.textContent=text;return n}
-  document.querySelectorAll("[data-go]").forEach(function(b){b.addEventListener("click",function(){go(b.getAttribute("data-go"))})});
-  ev("open");
-  $("go-start").addEventListener("click",function(){ev("start");go("s-describe")});
-  CHIPS.forEach(function(c){var b=el("button",{type:"button","class":"chip","aria-pressed":"false"},c);b.addEventListener("click",function(){var i=state.chips.indexOf(c);if(i>=0){state.chips.splice(i,1)}else{state.chips.push(c)}b.classList.toggle("sel",i<0);b.setAttribute("aria-pressed",String(i<0));$("err").textContent=""});$("chips").appendChild(b)});
+  function cap(s){s=String(s||"").trim().replace(/^likely[:\s]*/i,"");return s.charAt(0).toUpperCase()+s.slice(1)}
+  var tt;function toast(m){var t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(function(){t.classList.remove("on")},2000)}
+  function slot(urgent){var d=new Date();if(urgent&&d.getHours()>=8&&d.getHours()<20)return {text:"Earliest slot: within 60 min · pay after service",short:"Today, in the next 60 min"};d=new Date(d.getTime()+90*60000);var m=d.getMinutes();d.setMinutes(m<=30?30:60,0,0);var tomorrow=false;if(d.getHours()>=20||d.getHours()<8){if(d.getHours()>=20)d.setDate(d.getDate()+1);d.setHours(9,0,0,0);tomorrow=true}var e=new Date(d.getTime()+3600000);var f=function(x){var h=x.getHours(),mm=x.getMinutes();return (h%12||12)+":"+(mm<10?"0":"")+mm};var ampm=e.getHours()>=12?"PM":"AM";var w=(tomorrow?"tomorrow ":"today ")+f(d)+"–"+f(e)+" "+ampm;return {text:"Earliest slot: "+w+" · pay after service",short:cap(w)}}
+
+  // ---------- build static UI ----------
+  function tiles(boxId,list){var box=$(boxId);list.forEach(function(t){var b=el("button",{type:"button","class":"tile"});var bx=el("span",{"class":"box"});bx.innerHTML=svg(t[1],30,"#222",1.6);b.appendChild(bx);b.appendChild(el("span",null,t[0]));b.addEventListener("click",function(){toast("Use Snap & Diagnose above in this demo")});box.appendChild(b)})}
+  tiles("home-grid",HOME_TILES);tiles("rep-grid",REP_TILES);
+  document.querySelectorAll("[data-nav]").forEach(function(n){var on=n.getAttribute("data-nav");[["Home","home","s-home"],["Beauty","beauty",null],["Repairs","wrench","s-repairs"],["Rewards","gift",null],["Account","user",null]].forEach(function(it){var b=el("button",{type:"button"});var active=(on==="home"&&it[2]==="s-home")||(on==="repairs"&&it[2]==="s-repairs");if(active)b.className="on";b.innerHTML=svg(it[1],24,active?"#0F0F0F":"#8A8A8A",active?2:1.7);b.appendChild(el("span",null,it[0]));b.addEventListener("click",function(){if(it[2]){hist=[];show(it[2])}else toast(it[0]+" isn't part of this demo")});n.appendChild(b)})});
+  var st=$("stars");for(var i=1;i<=5;i++){(function(i){var b=el("button",{type:"button","aria-label":i+" stars"});b.innerHTML=svg("star",22,"#C9C9C9",1.6);b.addEventListener("click",function(){st.querySelectorAll("button").forEach(function(x,j){x.querySelector("svg").setAttribute("fill",j<i?"#0F0F0F":"none");x.querySelector("svg").setAttribute("stroke",j<i?"#0F0F0F":"#C9C9C9")})});st.appendChild(b)})(i)}
+  paintIcons();
+  document.querySelectorAll("[data-back]").forEach(function(b){b.addEventListener("click",back)});
+  document.querySelectorAll("[data-toast]").forEach(function(b){b.addEventListener("click",function(){toast(b.getAttribute("data-toast"))})});
+
+  // ---------- entry ----------
+  var from=new URLSearchParams(location.search).get("from");
+  show(from==="booking"?"s-done":"s-home");ev("open",{from:from||"direct"});
+  function start(src){state.source=src;ev("start",{source:src});go("s-describe")}
+  document.querySelectorAll("[data-start]").forEach(function(b){b.addEventListener("click",function(){start(b.getAttribute("data-start"))})});
+  $("done-try").addEventListener("click",function(){hist=["s-home"];start("booking_card")});
+  $("done-ok").addEventListener("click",function(){ev("booking_card_dismissed");show("s-home")});
+
+  // ---------- describe ----------
+  CHIPS.forEach(function(c){var b=el("button",{type:"button","class":"chip","aria-pressed":"false"});b.innerHTML=svg(c[1],16,"#0F0F0F",2);b.appendChild(document.createTextNode(c[0]));b.addEventListener("click",function(){var i=state.chips.indexOf(c[0]);if(i>=0)state.chips.splice(i,1);else state.chips.push(c[0]);b.classList.toggle("sel",i<0);b.setAttribute("aria-pressed",String(i<0));$("err").textContent=""});$("chips").appendChild(b)});
   $("words").addEventListener("input",function(){$("err").textContent=""});
-  $("file").addEventListener("change",function(e){var f=e.target.files&&e.target.files[0];if(!f)return;var img=new Image();var url=URL.createObjectURL(f);img.onload=function(){var s=Math.min(1,1024/Math.max(img.width,img.height));var c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);state.image=c.toDataURL("image/jpeg",0.8);URL.revokeObjectURL(url);var t=$("thumb");t.textContent="";var im=el("img",{src:state.image,alt:"Your photo"});t.appendChild(im);t.style.border="none";$("photo-t").textContent="Photo added · tap to change";$("err").textContent=""};img.src=url});
-  function tags(r){var box=document.createElement("div");if(r.seen_in_photo&&r.seen_in_photo.length){var a=el("div",{"class":"label",style:"margin-top:6px"},"In your photo");box.appendChild(a);r.seen_in_photo.forEach(function(t){box.appendChild(el("span",{"class":"tag ai"},"✓ "+t))})}if(r.from_words&&r.from_words.length){box.appendChild(el("div",{"class":"label",style:"margin-top:6px"},"In your words"));r.from_words.forEach(function(t){box.appendChild(el("span",{"class":"tag w"},t))})}return box}
-  function safety(r){var box=document.createElement("div");if(!r.safety_steps||!r.safety_steps.length||r.urgency==="can_wait"||r.urgency==="soon")return box;var d=el("div",{"class":"danger"});d.appendChild(el("b",null,r.urgency==="emergency"?"Emergency: do this now":"Urgent: do this now"));var ol=document.createElement("ol");r.safety_steps.forEach(function(s){ol.appendChild(el("li",null,s))});d.appendChild(ol);d.appendChild(el("span",{style:"font-size:12px;color:#7A2020"},"Smoke or fire? Leave the room and call 101."));box.appendChild(d);return box}
+  function setPhoto(dataUrl){var t=$("thumb");t.textContent="";if(dataUrl){t.appendChild(el("img",{src:dataUrl,alt:"Your photo"}));$("photo").classList.add("has");$("photo-t").textContent="Photo added";$("photo-s").textContent="We'll look at it with your words";$("photo-a").textContent="Retake"}else{t.innerHTML=svg("cam",22);$("photo").classList.remove("has");$("photo-t").textContent="Add a photo";$("photo-s").textContent="Optional · only if it's safe to go near it";$("photo-a").textContent="Add"}}
+  $("file").addEventListener("change",function(e){var f=e.target.files&&e.target.files[0];if(!f)return;var img=new Image();var url=URL.createObjectURL(f);img.onload=function(){var s=Math.min(1,1024/Math.max(img.width,img.height));var c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);state.image=c.toDataURL("image/jpeg",0.8);URL.revokeObjectURL(url);setPhoto(state.image);$("err").textContent="";ev("photo_added")};img.onerror=function(){$("err").textContent="That photo couldn't be read. Try another."};img.src=url});
+  // voice input where the browser supports it
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(SR){var mic=$("mic");mic.hidden=false;mic.innerHTML=svg("mic",20,"#0F0F0F",2);var rec=null;$("hint").textContent="Type or speak in Hindi or English. Where is it, and what happens?";
+    mic.addEventListener("click",function(){if(rec){rec.stop();return}rec=new SR();rec.lang="en-IN";rec.interimResults=false;var base=$("words").value.trim();rec.onresult=function(e){var t="";for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;$("words").value=(base?base+" ":"")+t};rec.onend=function(){mic.classList.remove("rec");mic.setAttribute("aria-label","Speak instead");rec=null};rec.onerror=function(){$("err").textContent="Couldn't hear that. Try again or type it."};mic.classList.add("rec");mic.setAttribute("aria-label","Stop listening");ev("mic_used");rec.start()})}
+
+  // ---------- analysing ----------
+  var stepTimer;
+  function steps(hasPhoto){var box=$("steps");box.textContent="";box.style.display="flex";var list=["Reading what you told us",hasPhoto?"Looking at your photo":"Checking the symptoms","Matching the right expert"];var nodes=list.map(function(t){var s=el("div",{"class":"step"});var d=el("span",{"class":"dot"});s.appendChild(d);s.appendChild(el("span",null,t));box.appendChild(s);return s});var i=0;function tick(){nodes.forEach(function(n,j){n.className="step"+(j<i?" done":j===i?" now":"");n.querySelector(".dot").innerHTML="";if(j<i)n.querySelector(".dot").innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'});if(i<list.length-1){i++;stepTimer=setTimeout(tick,1100)}}tick()}
+
+  // ---------- shared renderers ----------
+  function tagsBox(r){var box=document.createElement("div");box.style.display="flex";box.style.flexDirection="column";box.style.gap="6px";function group(title,list,cls,prefix){if(!list||!list.length)return;box.appendChild(el("div",{"class":"sub"},title));var t=el("div",{"class":"tags"});list.forEach(function(x){t.appendChild(el("span",{"class":"tag "+cls},(prefix||"")+x))});box.appendChild(t)}group("In your photo",r.seen_in_photo,"ai","✓ ");group("In your words",r.from_words,"w");return box}
+  function safetyBox(r){var box=document.createElement("div");var urgentish=r.urgency==="urgent"||r.urgency==="emergency";if(!urgentish||!r.safety_steps||!r.safety_steps.length)return box;var rules=r.safety_rules||[];var d=el("div",{"class":"danger"});var b=el("b");b.innerHTML=svg("warn",20,"#B3261E",2.2);b.appendChild(document.createTextNode(r.urgency==="emergency"?"Emergency: do this now":"Urgent: do this now"));d.appendChild(b);var ol=document.createElement("ol");r.safety_steps.forEach(function(s){ol.appendChild(el("li",null,s))});d.appendChild(ol);
+    if(rules.indexOf("gas_leak")>=0){var a=el("a",{href:"tel:1906"});a.innerHTML=svg("phone",18,"#fff",2);a.appendChild(document.createTextNode("Call gas emergency 1906"));d.appendChild(a)}
+    else if(rules.indexOf("fire_smoke")>=0){var a2=el("a",{href:"tel:101"});a2.innerHTML=svg("phone",18,"#fff",2);a2.appendChild(document.createTextNode("Call fire brigade 101"));d.appendChild(a2)}
+    else if(rules.indexOf("sparks_burning")>=0||rules.indexOf("electric_shock")>=0||r.service.group==="Electrician"){d.appendChild(el("span",{"class":"sm"},"Smoke or fire? Leave the room and call 101."))}
+    box.appendChild(d);return box}
+
+  // ---------- run ----------
   function run(){$("err").textContent="";var text=$("words").value.trim();if(!text&&!state.chips.length&&!state.image){$("err").textContent="Pick what you see, add a few words or a photo first.";return}
-    go("s-check");$("check-loading").style.display="flex";$("check-q").style.display="none";
-    fetch("/api/diagnose",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:text,chips:state.chips,image:state.image,answers:state.answers,session:session})})
-    .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||"Something went wrong");return d})})
-    .then(function(d){state.result=d;if(d.follow_up&&!state.answers.length){showQ(d)}else{showResult(d)}})
-    .catch(function(e){go("s-describe");$("err").textContent=e.message})}
-  function showQ(d){$("check-loading").style.display="none";$("check-q").style.display="flex";var s=$("q-safety");s.textContent="";s.appendChild(safety(d));var t=$("q-tags");t.textContent="";t.appendChild(tags(d));$("q-text").textContent=d.follow_up.question;var o=$("q-opts");o.textContent="";(d.follow_up.options.length?d.follow_up.options:["Yes","No","Not sure"]).forEach(function(opt){var b=el("button",{type:"button","class":"btn ghost"},opt);b.addEventListener("click",function(){state.answers=[{q:d.follow_up.question,a:opt}];ev("follow_up_answered");run()});o.appendChild(b)})}
-  function showResult(d){$("r-title").textContent="Likely: "+d.likely_issue;var c=$("r-conf");c.className="pill "+d.confidence;c.textContent=(d.confidence==="high"?"High":d.confidence==="medium"?"Medium":"Low")+" confidence";var s=$("r-safety");s.textContent="";s.appendChild(safety(d));$("r-expl").textContent=d.explanation;var t=$("r-tags");t.textContent="";t.appendChild(tags(d));$("r-service").textContent=d.service.name;$("book").textContent=d.service.id==="inspection_visit"?"Book an inspection visit":"Book "+(/^[A-Z]{2}/.test(d.service.pro)?d.service.pro:d.service.pro.toLowerCase());state.feedback=null;$("up").classList.remove("on");$("down").classList.remove("on");go("s-result")}
+    go("s-check");$("check-h").textContent="Checking your problem";$("check-q").style.display="none";steps(!!state.image);var t0=Date.now();
+    fetch("/api/diagnose",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:text,chips:state.chips,image:state.image,answers:state.answers,session:session,source:state.source})})
+    .then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||"Something went wrong. Try again.");return d})})
+    .then(function(d){var wait=Math.max(0,1600-(Date.now()-t0));setTimeout(function(){clearTimeout(stepTimer);state.result=d;if(d.follow_up&&!state.answers.length)showQ(d);else showResult(d)},wait)})
+    .catch(function(e){clearTimeout(stepTimer);hist.pop();show("s-describe");$("err").textContent=e.message})}
+  function showQ(d){$("steps").style.display="none";$("check-h").textContent="Almost there";$("check-q").style.display="flex";var s=$("q-safety");s.textContent="";s.appendChild(safetyBox(d));var t=$("q-tags");t.textContent="";if((d.seen_in_photo||[]).length||(d.from_words||[]).length){var c=el("div",{"class":"card"});c.appendChild(el("div",{"class":"cap"},"What we picked up"));c.appendChild(tagsBox(d));t.appendChild(c)}$("q-text").textContent=d.follow_up.question;$("q-help").textContent=(d.urgency==="urgent"||d.urgency==="emergency")?"No need to go near it to answer.":"";var o=$("q-opts");o.textContent="";(d.follow_up.options.length?d.follow_up.options:["Yes","No","Not sure"]).forEach(function(opt){var b=el("button",{type:"button","class":"btn ghost"},opt);b.addEventListener("click",function(){state.answers=[{q:d.follow_up.question,a:opt}];ev("follow_up_answered");hist.pop();run()});o.appendChild(b)})}
+  function showResult(d){var gp=g(d);var urgent=d.urgency==="urgent"||d.urgency==="emergency";$("r-title").textContent="Likely: "+cap(d.likely_issue).replace(/^./,function(c){return c.toLowerCase()});var c=$("r-conf");c.textContent="";c.appendChild(el("span",{"class":"pill "+d.confidence},(d.confidence==="high"?"High":d.confidence==="medium"?"Medium":"Low")+" confidence"));if(d.confidence_reason)c.appendChild(el("span",null,d.confidence_reason));
+    var s=$("r-safety");s.textContent="";s.appendChild(safetyBox(d));$("r-expl").textContent=d.explanation;var t=$("r-tags");t.textContent="";t.appendChild(tagsBox(d));
+    $("r-icon").innerHTML=svg(gp.icon,26,"#222",1.7);var insp=d.service.id==="inspection_visit";$("r-service").textContent=insp?"Inspection visit":d.service.name;$("r-pro").textContent=insp?"An expert checks it and tells you what's needed":d.service.pro;$("r-price").textContent=(insp?"Inspection ₹":"Visit ₹")+gp.fee;$("r-slot").textContent=slot(urgent).text;
+    $("book").textContent=insp?"Book inspection":"Book "+(/^[A-Z]{2}/.test(d.service.pro)?d.service.pro:d.service.pro.toLowerCase());$("book").className="btn"+(d.urgency==="emergency"?"":" purple");
+    state.feedback=null;$("up").classList.remove("on");$("down").classList.remove("on");var th=document.querySelector("#fb .thanks");if(th)th.remove();go("s-result")}
   $("diagnose").addEventListener("click",function(){state.answers=[];run()});
-  $("not-right").addEventListener("click",function(){ev("not_right",{service:state.result&&state.result.service.id});state.answers=[];$("err").textContent="Add more detail, then diagnose again.";go("s-describe");$("words").focus()});
-  $("up").addEventListener("click",function(){if(state.feedback)return;state.feedback="up";this.classList.add("on");ev("feedback_up",{service:state.result.service.id})});
-  $("down").addEventListener("click",function(){if(state.feedback)return;state.feedback="down";this.classList.add("on");ev("feedback_down",{service:state.result.service.id})});
-  $("book").addEventListener("click",function(){var d=state.result;ev("book_click",{service:d.service.id});$("b-pro").textContent=d.service.name;$("b-problem").textContent=d.brief.problem;$("b-tell").textContent=d.brief.tell_expert;$("b-ask").textContent=d.brief.ask;go("s-booked")});
-  $("again").addEventListener("click",function(){state={chips:[],image:null,answers:[],result:null,feedback:null};document.querySelectorAll(".chip").forEach(function(b){b.classList.remove("sel");b.setAttribute("aria-pressed","false")});$("words").value="";$("file").value="";var t=$("thumb");t.textContent="📷";t.style.border="";$("photo-t").textContent="Add a photo (optional)";go("s-home")});
+  $("not-right").addEventListener("click",function(){ev("not_right",{service:state.result&&state.result.service.id});state.answers=[];hist=["s-home"];show("s-describe");$("err").textContent="Add a little more detail, then diagnose again.";$("words").focus()});
+  function fb(kind,btn){if(state.feedback)return;state.feedback=kind;btn.classList.add("on");ev("feedback_"+kind,{service:state.result.service.id});toast("Thanks, that helps us improve")}
+  $("up").addEventListener("click",function(){fb("up",this)});$("down").addEventListener("click",function(){fb("down",this)});
+
+  // ---------- booked ----------
+  $("book").addEventListener("click",function(){var d=state.result;var gp=g(d);var urgent=d.urgency==="urgent"||d.urgency==="emergency";ev("book_click",{service:d.service.id,urgency:d.urgency});var p=gp.pro;var first=p[0].split(" ")[0];
+    $("b-when").textContent=(d.service.id==="inspection_visit"?"Inspection visit":d.service.pro)+" · "+slot(urgent).short+" · pay after service";$("b-init").textContent=p[0].split(" ").map(function(x){return x[0]}).join("");$("b-name").textContent=p[0];$("b-meta").textContent=p[1]+" · ★ "+p[2]+" · "+p[3]+" yrs";$("b-phone").textContent="+91 98XXX XX412 · number masked";$("b-note").textContent=first+" will see your Fix Brief before arriving. No need to explain it all again.";
+    $("b-problem").textContent=d.brief.problem;$("b-tell").textContent=d.brief.tell_expert;$("b-ask").textContent=d.brief.ask;hist=[];show("s-booked")});
+  $("again").addEventListener("click",function(){state={chips:[],image:null,answers:[],result:null,feedback:null,source:"again"};document.querySelectorAll(".chip").forEach(function(b){b.classList.remove("sel");b.setAttribute("aria-pressed","false")});$("words").value="";$("file").value="";setPhoto(null);hist=["s-home"];ev("again");show("s-describe")});
 })();
 </script>
 </body>
