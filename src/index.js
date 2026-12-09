@@ -6,7 +6,9 @@ import { APP_HTML } from "./app.html.js";
 import { EVAL_HTML } from "./eval.html.js";
 import CASES from "./cases.js";
 
-const MODEL_FALLBACKS = ["gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash"];
+// Fastest first. Each model gets MODEL_TIMEOUT_MS before we move on to the next.
+const MODEL_FALLBACKS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest"];
+const MODEL_TIMEOUT_MS = 20000;
 
 const SYSTEM_PROMPT = `You are Snap & Diagnose, a home-repair triage assistant inside the Urban Company app in India.
 A customer shows you a home problem as a photo and/or words (English, Hindi or Hinglish). Many customers cannot name the problem; they describe symptoms.
@@ -51,30 +53,50 @@ const html = (body) => new Response(body, { headers: { "content-type": "text/htm
 
 async function callGemini(env, parts) {
   const models = [env.GEMINI_MODEL, ...MODEL_FALLBACKS].filter(Boolean);
-  let lastErr = "no model tried";
+  let lastErr = "no model tried", rateLimited = false;
   for (const model of models) {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_KEY },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-          contents: [{ role: "user", parts }],
-          generationConfig: { temperature: 0.2, responseMimeType: "application/json", responseSchema: RESPONSE_SCHEMA },
-        }),
-      }
-    );
-    if (res.status === 404) { lastErr = `${model}: not found`; continue; }
+    const generationConfig = { temperature: 0.2, responseMimeType: "application/json", responseSchema: RESPONSE_SCHEMA };
+    // 2.5 models accept a thinking budget; 0 keeps replies fast. Newer models use their own defaults.
+    if (model.startsWith("gemini-2.5")) generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    const t0 = Date.now();
+    let res;
+    try {
+      res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_KEY },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+            contents: [{ role: "user", parts }],
+            generationConfig,
+          }),
+          signal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
+        }
+      );
+    } catch (e) {
+      lastErr = `${model}: ${e.name === "TimeoutError" ? "timed out" : e.message}`;
+      console.log(JSON.stringify({ ev: "model_fail", model, ms: Date.now() - t0, why: lastErr }));
+      continue;
+    }
     if (!res.ok) {
       const t = await res.text();
-      throw Object.assign(new Error(`Gemini ${res.status}`), { detail: t.slice(0, 300), status: res.status, model });
+      lastErr = `${model}: ${res.status} ${t.slice(0, 200)}`;
+      if (res.status === 429) rateLimited = true;
+      console.log(JSON.stringify({ ev: "model_fail", model, ms: Date.now() - t0, status: res.status }));
+      // a bad key will fail on every model: stop early
+      if (res.status === 400 && /API key/i.test(t)) break;
+      continue;
     }
     const data = await res.json();
     const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
-    return { model, parsed: JSON.parse(text) };
+    try {
+      return { model, ms: Date.now() - t0, parsed: JSON.parse(text) };
+    } catch {
+      lastErr = `${model}: reply was not valid JSON`;
+    }
   }
-  throw new Error(lastErr);
+  throw Object.assign(new Error("No model answered"), { detail: lastErr, status: rateLimited ? 429 : 502 });
 }
 
 async function diagnose(request, env) {
@@ -101,7 +123,7 @@ async function diagnose(request, env) {
   } catch (e) {
     console.log(JSON.stringify({ event: "diagnose_error", message: e.message, detail: e.detail, status: e.status }));
     const busy = e.status === 429;
-    return json({ error: busy ? "Too many requests right now. Try again in a minute." : "Couldn't diagnose that. Try again." }, busy ? 429 : 502);
+    return json({ error: busy ? "Too many requests right now. Try again in a minute." : "Couldn't diagnose that. Try again." , detail: String(e.detail || e.message).slice(0, 200) }, busy ? 429 : 502);
   }
 
   if (!SERVICE_IDS.has(ai.service_id)) ai.service_id = "inspection_visit";
