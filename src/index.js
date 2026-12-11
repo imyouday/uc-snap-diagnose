@@ -4,6 +4,7 @@ import { SERVICES, SERVICE_IDS, byId } from "./services.js";
 import { applySafety } from "./safety.js";
 import { APP_HTML } from "./app.html.js";
 import { EVAL_HTML } from "./eval.html.js";
+import { WIRE_HTML } from "./wireframes.html.js";
 import CASES from "./cases.js";
 
 // Fastest first. Each model gets MODEL_TIMEOUT_MS before we move on to the next.
@@ -265,6 +266,7 @@ export default {
     if (pathname === "/api/diagnose" && request.method === "POST") return diagnose(request, env);
     if (pathname === "/api/event" && request.method === "POST") return event(request);
     if (pathname === "/eval") return html(EVAL_HTML);
+    if (pathname === "/wireframes") return html(WIRE_HTML);
     if (pathname === "/cases.json") return json(CASES);
     if (pathname === "/services.json") return json(SERVICES);
     if (pathname === "/health") return json({ ok: true, geminiKeySet: Boolean(env.GEMINI_KEY) });
