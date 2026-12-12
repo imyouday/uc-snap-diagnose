@@ -6,7 +6,6 @@ import { APP_HTML } from "./app.html.js";
 import { EVAL_HTML } from "./eval.html.js";
 import { WIRE_HTML } from "./wireframes.html.js";
 import CASES from "./cases.js";
-import { VT_WAV, VT_WEBM } from "./vt.js";
 
 // Fastest first. Each model gets MODEL_TIMEOUT_MS before we move on to the next.
 const MODEL_FALLBACKS = ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
@@ -277,15 +276,16 @@ async function transcribe(request, env) {
   const mime = m[1].toLowerCase() === "audio/x-m4a" ? "audio/mp4" : m[1].toLowerCase();
   const prompt = "Transcribe what the speaker says about a problem at home. Write exactly what was said, in the language and script used (Hindi in Devanagari, English or Hinglish in Roman letters). Return only the words, nothing else. If there is no clear speech, return an empty string.";
   const tried = [];
-  for (const model of (body.only ? [body.only] : MODEL_FALLBACKS)) {
+  // gemini-3-flash-preview answers audio in ~3s; the -latest aliases took 40s+ in testing, so they are only a fallback.
+  for (const model of ["gemini-3-flash-preview", "gemini-flash-lite-latest"]) {
     try {
       const gc = { temperature: 0, maxOutputTokens: 400 };
-      gc.thinkingConfig = model.startsWith("gemini-2.5") ? { thinkingBudget: 0 } : { thinkingLevel: model.includes("lite") ? "minimal" : "low" };
+      gc.thinkingConfig = { thinkingLevel: model.includes("lite") ? "minimal" : "low" };
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_KEY },
         body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }, { inline_data: { mime_type: mime, data: m[2] } }] }], generationConfig: gc }),
-        signal: AbortSignal.timeout(body.debug ? 55000 : MODEL_TIMEOUT_MS),
+        signal: AbortSignal.timeout(model.includes("preview") ? 15000 : 45000),
       });
       if (!res.ok) { tried.push(`${model}:${res.status}:${(await res.text()).slice(0, 120)}`); continue; }
       const data = await res.json();
@@ -295,7 +295,7 @@ async function transcribe(request, env) {
     } catch (e) { tried.push(`${model}:${e.name}`); }
   }
   console.log(JSON.stringify({ ev: "transcribe_fail", tried }));
-  return json({ error: "Couldn't hear that just now. Try again or type it.", ...(body.debug ? { tried } : {}) }, 502);
+  return json({ error: "Couldn't hear that just now. Try again or type it." }, 502);
 }
 
 async function event(request) {
@@ -318,7 +318,6 @@ export default {
     if (pathname === "/api/diagnose" && request.method === "POST") return diagnose(request, env);
     if (pathname === "/api/event" && request.method === "POST") return event(request);
     if (pathname === "/api/transcribe" && request.method === "POST") return transcribe(request, env);
-    if (pathname === "/__vt") { const t0 = Date.now(); const r = await transcribe(new Request("https://x/", { method: "POST", body: JSON.stringify({ debug: 1, only: url.searchParams.get("m") || undefined, audio: url.searchParams.get("f") === "webm" ? VT_WEBM : VT_WAV }) }), env); return json({ ms: Date.now() - t0, out: await r.json() }); }
     if (pathname === "/eval") return html(EVAL_HTML);
     if (pathname === "/wireframes") return html(WIRE_HTML);
     if (pathname === "/cases.json") return json(CASES);
