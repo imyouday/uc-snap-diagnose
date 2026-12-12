@@ -19,6 +19,11 @@ const T=[
  ["washing machine ko touch karne pe current lagta hai","electric_shock"],
  ["pipe burst, water everywhere","flooding"],
  ["Symptoms picked: Sparks or burning smell","sparks_burning"],
+ ["गैस की बदबू आ रही है","gas_leak"],
+ ["रसोई का स्विच चिंगारी दे रहा है","sparks_burning"],
+ ["चिंगारी नहीं आ रही, पंखा बंद है",""],
+ ["स्विचबोर्ड से धुआं निकल रहा है","fire_smoke"],
+ ["वॉशिंग मशीन में करंट आ रहा है","electric_shock"],
 ];
 let fails=0;const check=(t,exp)=>{const got=applySafety(t,ai).safety_rules.join(",");const ok=got===(exp||"");if(!ok)fails++;console.log(ok?"PASS":"FAIL",(got||"-").padEnd(22),"want",(exp||"-").padEnd(18),t)};
 for (const [t,exp] of T) check(t,exp);

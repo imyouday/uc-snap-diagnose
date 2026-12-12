@@ -29,8 +29,8 @@ How to write (the customer reads this on a phone):
 - likely_issue: max 7 words, plain words, starts lower-case, no "Likely". Example: "loose wiring inside the switch".
 - explanation: max 2 short sentences, speak to the customer as "you"/"your", never "the customer". Say what is happening and why it matters.
 - confidence_reason: max 5 words naming the evidence, e.g. "scorch marks + sparking" or "AC runs, no cold air".
-- seen_in_photo and from_words: 1-3 word tags each, max 3 tags, always in English even if the customer wrote Hindi, e.g. "Kitchen", "Sparks", "No service in 2 years". Never copy their sentences.
-- follow_up_question: max 10 words; options max 3 words each.
+- seen_in_photo and from_words: 1-3 word tags each, max 3 tags, always translated into English even if the customer wrote Hindi or Hinglish ("fridge band" -> "Fridge off"), e.g. "Kitchen", "Sparks", "No service in 2 years". Never copy their sentences.
+- follow_up_question: max 10 words. follow_up_options: 2-4 options, max 3 words each, that directly answer the question (for "Which appliance?" give appliance names, not Yes/No).
 - Fix Brief fields: one sentence each, written for the professional.
 Do not quote prices. Do not promise arrival times. Do not suggest DIY repairs.
 
@@ -130,6 +130,14 @@ function tooMany(ip) {
   return recent.length > LIMIT;
 }
 
+const CHIP_QUESTIONS = {
+  "Water leaking": ["Where is the water coming from?", ["Tap or sink", "Pipe or wall", "Toilet or drain", "AC"]],
+  "Not cooling": ["What isn't cooling?", ["AC", "Fridge", "Water cooler"]],
+  "Not turning on": ["What isn't turning on?", ["Fan or light", "AC", "Fridge", "Geyser"]],
+  "Strange noise": ["What is making the noise?", ["AC", "Fan", "Washing machine", "Fridge"]],
+  "Something else": ["Which kind of problem is it?", ["Electrical", "Plumbing", "Appliance", "Walls or woodwork"]],
+};
+
 const RULE_FALLBACK = {
   gas_leak: ["inspection_visit", "possible cooking gas leak", "You may have a gas leak. Your safety comes first: follow the steps above before anything else."],
   fire_smoke: ["switch_socket_repair", "possible electrical fire or smoke", "Smoke or fire near electrics is dangerous. Follow the steps above first; an electrician can check it once it's safe."],
@@ -204,17 +212,24 @@ async function diagnose(request, env) {
     confidence: ["high", "medium", "low"].includes(ai.confidence) ? ai.confidence : "low",
     seen_in_photo: list(ai.seen_in_photo, 3, 30), from_words: list(ai.from_words, 3, 30),
     safety_steps: list(ai.safety_steps, 3, 120),
-    follow_up_question: str(ai.follow_up_question, 120), follow_up_options: list(ai.follow_up_options, 3, 30),
+    follow_up_question: str(ai.follow_up_question, 120), follow_up_options: list(ai.follow_up_options, 4, 30),
     brief_problem: str(ai.brief_problem, 200), brief_tell_expert: str(ai.brief_tell_expert, 300), brief_ask: str(ai.brief_ask, 200),
   };
   if (!SERVICE_IDS.has(ai.service_id)) ai.service_id = "inspection_visit";
   ai.in_scope = ai.in_scope !== false;
   if (!ai.in_scope) { ai.service_id = "inspection_visit"; ai.follow_up_question = ""; }
-  if (ai.follow_up_options.length < 2) ai.follow_up_options = ["Yes", "No", "Not sure"];
+  if (ai.follow_up_question && ai.follow_up_options.length < 2) {
+    // only a yes/no question may fall back to Yes/No; anything else without real options is dropped
+    if (/^(is|are|does|do|did|has|have|can|was|were)\b/i.test(ai.follow_up_question)) ai.follow_up_options = ["Yes", "No", "Not sure"];
+    else ai.follow_up_question = "";
+  }
+  // A lone vague chip with no words or photo: ask which thing it is, with fixed options, before guessing.
+  const vague = !text.trim() && !image && !answers.length && chips.length === 1 ? CHIP_QUESTIONS[chips[0]] : null;
+  if (vague) { ai.follow_up_question = vague[0]; ai.follow_up_options = vague[1]; }
   if (answers.length) { ai.follow_up_question = ""; ai.follow_up_options = []; }
   const safety = applySafety(`${userWords}\n${answers.map((a) => a.a).join(" ")}`, ai);
   // never tell someone with a fire or gas emergency "this isn't a home repair"
-  if (safety.urgency === "emergency") ai.in_scope = true;
+  if (safety.safety_rules.length) ai.in_scope = true;
   const service = byId(ai.service_id);
   const result = {
     likely_issue: ai.likely_issue,

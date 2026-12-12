@@ -5,14 +5,14 @@ const RANK = { can_wait: 0, soon: 1, urgent: 2, emergency: 3 };
 export const RULES = [
   {
     id: "fire_smoke", level: "emergency",
-    match: /\b(fire|flames?|aag|smoke|smoking|dhua|dhuan)\b/i,
+    match: /\b(fire|flames?|aag|smoke|smoking|dhua|dhuan)\b|आग|धुआ/i,
     // alarms, detectors, "fire hazard" talk and fireplaces are not a fire
     excuse: /\b(smoke|fire) (detector|alarm|sensor)s?\b|\bfire (hazard|risk|extinguisher|safety)\b|\bfire ?place\b/gi,
     steps: ["Leave the room and keep others out", "If it's safe, switch off the main power", "Call 101 (fire) if there's fire or heavy smoke"],
   },
   {
     id: "gas_leak", level: "emergency",
-    match: /\b(lpg|gas\b.{0,30}\b(leak|leakage|smell|smells|badbu|boo|bu)|(smell|smells|badbu|boo)\b.{0,30}\bgas|cylinder\b.{0,30}\b(leak|leakage|smell|badbu|boo)|(smell|badbu)\b.{0,30}\bcylinder)\b/i,
+    match: /\b(lpg|gas\b.{0,30}\b(leak|leakage|smell|smells|badbu|boo|bu)|(smell|smells|badbu|boo)\b.{0,30}\bgas|cylinder\b.{0,30}\b(leak|leakage|smell|badbu|boo)|(smell|badbu)\b.{0,30}\bcylinder)\b|(गैस|सिलेंडर).{0,20}(बदबू|गंध|लीक|महक)|(बदबू|गंध|महक).{0,20}(गैस|सिलेंडर)/i,
     // AC / fridge refrigerant "gas" is not cooking gas, unless cooking gas is also mentioned
     onlyIf: (t) => /\b(lpg|cylinder|stove|chulha|burner|cooking gas|png|pipeline)\b/i.test(t)
       || !/\b(ac|a\.c\.?|air ?conditioner|fridge|refrigerator|refrigerant|cooling|thanda)\b/i.test(t),
@@ -20,12 +20,12 @@ export const RULES = [
   },
   {
     id: "sparks_burning", level: "urgent",
-    match: /(spark|sparking|chingari|burning smell|burnt smell|smells? (of |like )?(burn|burnt|burning)|plastic smell|jalne ki|jal gaya|jal raha|melt|melting|short circuit|shot circuit|black marks?|scorch)/i,
+    match: /(spark|sparking|chingari|burning smell|burnt smell|smells? (of |like )?(burn|burnt|burning)|plastic smell|jalne ki|jal gaya|jal raha|melt|melting|short circuit|shot circuit|black marks?|scorch|चिंगारी|जल रह|जलने|जल गय)/i,
     steps: ["Switch off the MCB for that room", "Don't touch the switch, socket or wire", "Keep children away from it"],
   },
   {
     id: "electric_shock", level: "urgent",
-    match: /(shock|current lag|current aa raha|karant|earthing)/i,
+    match: /(shock|current lag|current aa raha|karant|earthing|करंट|झटका)/i,
     steps: ["Switch off the MCB before touching anything", "Don't touch the appliance or tap with wet hands", "Keep everyone away until it's checked"],
   },
   {
@@ -35,14 +35,14 @@ export const RULES = [
   },
   {
     id: "flooding", level: "urgent",
-    match: /(burst|flood|flooding|water everywhere|pipe phat|gushing)/i,
+    match: /(burst|flood|flooding|water everywhere|pipe phat|gushing|पाइप फट|बाढ़)/i,
     steps: ["Close the main water valve", "Switch off power near the water", "Move valuables off the floor"],
   },
 ];
 
 // "no sparks", "without any smell", "chingari nahi" don't count
 const NEG_BEFORE = /\b(no|not|never|without|nor|bina)\b(?:(?!\b(and|but|aur|par|lekin|so)\b)[^.!?,\n]){0,18}$/i;
-const NEG_AFTER = /^[^.!?,\n]{0,14}\b(nahi|nahin|nhi|not)\b/i;
+const NEG_AFTER = /^[^.!?,\n]{0,14}(\b(nahi|nahin|nhi|not)\b|नहीं|नही)/i;
 
 function hits(rule, raw) {
   if (!raw) return false;
