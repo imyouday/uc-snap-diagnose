@@ -277,7 +277,7 @@ async function transcribe(request, env) {
   const mime = m[1].toLowerCase() === "audio/x-m4a" ? "audio/mp4" : m[1].toLowerCase();
   const prompt = "Transcribe what the speaker says about a problem at home. Write exactly what was said, in the language and script used (Hindi in Devanagari, English or Hinglish in Roman letters). Return only the words, nothing else. If there is no clear speech, return an empty string.";
   const tried = [];
-  for (const model of MODEL_FALLBACKS) {
+  for (const model of (body.only ? [body.only] : MODEL_FALLBACKS)) {
     try {
       const gc = { temperature: 0, maxOutputTokens: 400 };
       gc.thinkingConfig = model.startsWith("gemini-2.5") ? { thinkingBudget: 0 } : { thinkingLevel: model.includes("lite") ? "minimal" : "low" };
@@ -285,7 +285,7 @@ async function transcribe(request, env) {
         method: "POST",
         headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_KEY },
         body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }, { inline_data: { mime_type: mime, data: m[2] } }] }], generationConfig: gc }),
-        signal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
+        signal: AbortSignal.timeout(body.debug ? 55000 : MODEL_TIMEOUT_MS),
       });
       if (!res.ok) { tried.push(`${model}:${res.status}:${(await res.text()).slice(0, 120)}`); continue; }
       const data = await res.json();
@@ -318,7 +318,7 @@ export default {
     if (pathname === "/api/diagnose" && request.method === "POST") return diagnose(request, env);
     if (pathname === "/api/event" && request.method === "POST") return event(request);
     if (pathname === "/api/transcribe" && request.method === "POST") return transcribe(request, env);
-    if (pathname === "/__vt") { const t0 = Date.now(); const r = await transcribe(new Request("https://x/", { method: "POST", body: JSON.stringify({ debug: 1, audio: url.searchParams.get("f") === "webm" ? VT_WEBM : VT_WAV }) }), env); return json({ ms: Date.now() - t0, out: await r.json() }); }
+    if (pathname === "/__vt") { const t0 = Date.now(); const r = await transcribe(new Request("https://x/", { method: "POST", body: JSON.stringify({ debug: 1, only: url.searchParams.get("m") || undefined, audio: url.searchParams.get("f") === "webm" ? VT_WEBM : VT_WAV }) }), env); return json({ ms: Date.now() - t0, out: await r.json() }); }
     if (pathname === "/eval") return html(EVAL_HTML);
     if (pathname === "/wireframes") return html(WIRE_HTML);
     if (pathname === "/cases.json") return json(CASES);
