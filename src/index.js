@@ -305,7 +305,7 @@ async function event(request) {
   try { body = await request.json(); } catch {}
   const allowed = ["open", "start", "photo_added", "mic_used", "follow_up_answered", "feedback_up", "feedback_down",
     "feedback_changed_up", "feedback_changed_down", "feedback_cleared", "not_right", "book_click", "brief_note_added",
-    "booking_card_dismissed", "again", "out_of_scope_home"];
+    "booking_card_dismissed", "again", "out_of_scope_home", "brief_copied", "handoff_click"];
   if (!allowed.includes(body.type)) return json({ ok: false }, 400);
   const s = (v) => String(v || "").slice(0, 40);
   console.log(JSON.stringify({ event: body.type, session: s(body.session), service: s(body.service), source: s(body.source), from: s(body.from), urgency: s(body.urgency) }));

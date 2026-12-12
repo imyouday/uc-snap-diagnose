@@ -179,18 +179,16 @@ button.call{cursor:pointer}
 <section class="screen" id="s-done">
   <div class="okhead">
     <div class="tick"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0B7A3B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-    <h1>Booking complete</h1>
-    <p class="muted">Your repair has been marked done.</p>
+    <h1>Thanks for booking with UC</h1>
+    <p class="muted">Your first service is done.</p>
   </div>
   <div class="body">
     <div class="card line" style="gap:0">
       <div style="display:flex;align-items:center;gap:12px;padding-bottom:12px">
-        <div class="svc"><div class="ic" data-icon="ac"></div></div>
-        <div><b style="font-size:16px">Split AC repair</b><div class="muted">Today, 2:30 PM · Suresh M.</div></div>
+        <div class="svc"><div class="ic" data-icon="clean"></div></div>
+        <div><b style="font-size:16px">Home deep cleaning</b><div class="muted">Completed today</div></div>
       </div>
-      <div class="kv"><span>Booking ID</span><span>#HF-40821</span></div>
-      <div class="kv"><span>Total paid</span><span style="font-weight:700">₹599</span></div>
-      <div class="kv" style="align-items:center"><span>Rate your service</span><span class="stars" id="stars"></span></div>
+      <span class="stars" id="stars" hidden></span>
     </div>
     <div class="nudge">
       <div class="row1"><span style="width:46px;height:46px;border-radius:14px;background:var(--purple);display:flex;align-items:center;justify-content:center;flex-shrink:0" data-icon="camw"></span>
@@ -218,9 +216,9 @@ button.call{cursor:pointer}
   </button>
   <div class="sec"><div class="grid" id="home-grid"></div></div>
   <div class="sec"><h2>Recent</h2>
-    <div class="recent"><div class="svc"><div class="ic" data-icon="clean"></div></div><div><b style="font-size:15px">Home deep cleaning</b><div class="muted">3 weeks ago · Rated 5★</div></div><button class="rb" type="button" data-toast="Rebooking isn't part of this demo">Rebook</button></div>
+    <div class="recent"><div class="svc"><div class="ic" data-icon="clean"></div></div><div><b style="font-size:15px">Home deep cleaning</b><div class="muted">3 weeks ago · Rated 5★</div></div></div>
   </div>
-  <p class="legal">Concept demo for a product case study. Not the real Urban Company app. Prices, slots and professionals are illustrative.</p>
+  <p class="legal">Concept for a product case study. Not the real Urban Company app.</p>
   <div class="nav-sp"></div>
   <nav class="nav" data-nav="home"></nav>
 </section>
@@ -288,12 +286,11 @@ button.call{cursor:pointer}
     <div class="card line" style="gap:12px;border:2px solid var(--purple);background:#F6F2FF;box-shadow:0 4px 14px rgba(110,66,229,.18)" id="r-svc-card">
       <div style="display:flex;justify-content:space-between;align-items:center"><div class="cap" style="color:var(--purple)">Who fixes this</div><span style="font-size:11px;font-weight:700;color:#fff;background:var(--purple);border-radius:999px;padding:3px 9px">Recommended</span></div>
       <div class="svc"><div class="ic" id="r-icon"></div><div><b id="r-service"></b><div class="muted" id="r-pro"></div></div></div>
-      <div class="row"><span data-icon="tag"></span><span><span class="price" id="r-price"></span> · final quote before work starts</span></div>
-      <div class="row"><span data-icon="clock"></span><span id="r-slot"></span></div>
+      <div class="row"><span data-icon="tag"></span><span>Price and slots shown in UC when you book</span></div>
     </div>
     <div class="fb" id="fb">Was this helpful?<button type="button" id="up" aria-label="Helpful" data-icon="up"></button><button type="button" id="down" aria-label="Not helpful" data-icon="down"></button></div>
   </div>
-  <div class="foot"><button class="btn" id="book" type="button">Book</button><button class="link" id="not-right" type="button">Not quite right? Tell us more</button></div>
+  <div class="foot"><button class="btn" id="book" type="button">Get my Fix Brief</button><button class="link" id="not-right" type="button">Not quite right? Tell us more</button></div>
 </section>
 
 <!-- 6 · Booking confirmed -->
@@ -302,15 +299,9 @@ button.call{cursor:pointer}
     <div class="tick"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0B7A3B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
     <h1>Your Fix Brief is ready</h1>
     <p class="muted" id="b-id"></p>
-    <p class="muted" style="font-size:14px;margin-top:2px">Book on UC and the expert gets this before arriving.</p>
+    <p class="muted" style="font-size:14px;margin-top:2px">Take it to UC when you book, so the expert knows the problem before arriving.</p>
   </div>
   <div class="body">
-    <div class="track" id="track" style="display:none"></div>
-    <div class="card line" style="gap:14px;display:none">
-      <div class="pro"><div class="av" id="b-init"></div><div><b style="font-size:16px" id="b-name"></b><div class="muted" id="b-meta"></div></div><button class="call" type="button" aria-label="Call" data-toast="Calls aren't part of this demo" data-icon="phone"></button></div>
-      <div class="row"><span data-icon="clock"></span><span id="b-when" style="color:var(--ink);font-weight:600"></span></div>
-      <div class="row"><span data-icon="home"></span><span>Home · Kothrud, Pune</span></div>
-    </div>
     <div id="b-safe"></div>
     <div class="card brief">
       <div style="display:flex;align-items:center;justify-content:space-between"><div class="cap">Fix Brief</div><span class="tag ai" id="b-seen" style="font-size:12px"></span></div>
@@ -323,15 +314,8 @@ button.call{cursor:pointer}
         <button type="button" id="b-add-btn" class="rb" style="height:44px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:0 14px;font-weight:700;color:var(--purple);cursor:pointer">Add</button>
       </div>
     </div>
-    <div class="card line" style="gap:0;display:none">
-      <div class="cap" style="margin-bottom:6px">Payment</div>
-      <div class="kv" style="border-top:none"><span id="b-fee-l">Visit fee</span><span id="b-fee" style="font-weight:700"></span></div>
-      <div class="kv"><span>Repair cost</span><span>Quoted before work starts</span></div>
-      <div class="kv"><span>Pay</span><span>After service</span></div>
-    </div>
-    <div style="display:none;justify-content:center;gap:24px"><button class="link" type="button" data-toast="Rescheduling isn't part of this demo">Reschedule</button><button class="link" type="button" data-toast="Cancelling isn't part of this demo" style="color:var(--red)">Cancel booking</button></div>
   </div>
-  <div class="foot"><button class="btn purple" id="b-continue" type="button" data-toast="Next, book this service in the UC app. Your Fix Brief goes with the booking.">Continue to book on UC</button><button class="link" id="b-home" type="button">Back to home</button><button class="link" id="again" type="button" style="display:none">Diagnose something else</button></div>
+  <div class="foot"><button class="btn purple" id="b-continue" type="button">Find the expert on UC</button><button class="link" id="b-copy" type="button">Copy brief</button><button class="link" id="b-home" type="button">Back to home</button><button class="link" id="again" type="button" style="display:none">Diagnose something else</button></div>
 </section>
 
 <div class="toast" id="toast" role="status"></div>
@@ -410,9 +394,9 @@ button.call{cursor:pointer}
   function slot(urgent){var d=new Date();if(urgent&&d.getHours()>=8&&d.getHours()<20)return {text:"Earliest slot: within 60 min · pay after service",short:"Today, in the next 60 min"};d=new Date(d.getTime()+90*60000);var m=d.getMinutes();d.setMinutes(m<=30?30:60,0,0);var tomorrow=false;if(d.getHours()>=20||d.getHours()<8){if(d.getHours()>=20)d.setDate(d.getDate()+1);d.setHours(9,0,0,0);tomorrow=true}var e=new Date(d.getTime()+3600000);var f=function(x){var h=x.getHours(),mm=x.getMinutes();return (h%12||12)+":"+(mm<10?"0":"")+mm};var ampm=e.getHours()>=12?"PM":"AM";var w=(tomorrow?"tomorrow ":"today ")+f(d)+"–"+f(e)+" "+ampm;return {text:"Earliest slot: "+w+" · pay after service",short:cap(w)}}
 
   // ---------- build static UI ----------
-  function tiles(boxId,list){var box=$(boxId);list.forEach(function(t){var b=el("button",{type:"button","class":"tile"});var bx=el("span",{"class":"box"});bx.innerHTML=svg(t[1],30,"#222",1.6);b.appendChild(bx);b.appendChild(el("span",null,t[0]));b.addEventListener("click",function(){toast("Use Snap & Diagnose above in this demo")});box.appendChild(b)})}
+  function tiles(boxId,list){var box=$(boxId);list.forEach(function(t){var b=el("button",{type:"button","class":"tile"});var bx=el("span",{"class":"box"});bx.innerHTML=svg(t[1],30,"#222",1.6);b.appendChild(bx);b.appendChild(el("span",null,t[0]));b.addEventListener("click",function(){toast("Not sure which service? Tap “Something’s wrong?” above")});box.appendChild(b)})}
   tiles("home-grid",HOME_TILES);tiles("rep-grid",REP_TILES);
-  document.querySelectorAll("[data-nav]").forEach(function(n){var on=n.getAttribute("data-nav");[["Home","home","s-home"],["Beauty","beauty",null],["Repairs","wrench","s-repairs"],["Rewards","gift",null],["Account","user",null]].forEach(function(it){var b=el("button",{type:"button"});var active=(on==="home"&&it[2]==="s-home")||(on==="repairs"&&it[2]==="s-repairs");if(active)b.className="on";b.innerHTML=svg(it[1],24,active?"#0F0F0F":"#8A8A8A",active?2:1.7);b.appendChild(el("span",null,it[0]));b.addEventListener("click",function(){if(it[2]){hist=[];show(it[2])}else toast(it[0]+" isn't part of this demo")});n.appendChild(b)})});
+  document.querySelectorAll("[data-nav]").forEach(function(n){var on=n.getAttribute("data-nav");[["Home","home","s-home"],["Beauty","beauty",null],["Repairs","wrench","s-repairs"],["Rewards","gift",null],["Account","user",null]].forEach(function(it){var b=el("button",{type:"button"});var active=(on==="home"&&it[2]==="s-home")||(on==="repairs"&&it[2]==="s-repairs");if(active)b.className="on";b.innerHTML=svg(it[1],24,active?"#0F0F0F":"#8A8A8A",active?2:1.7);b.appendChild(el("span",null,it[0]));b.addEventListener("click",function(){if(it[2]){hist=[];show(it[2])}else toast("This concept covers Home and Repairs")});n.appendChild(b)})});
   var st=$("stars");for(var i=1;i<=5;i++){(function(i){var b=el("button",{type:"button","aria-label":i+" stars"});b.innerHTML=svg("star",22,"#C9C9C9",1.6);b.addEventListener("click",function(){st.querySelectorAll("button").forEach(function(x,j){x.querySelector("svg").setAttribute("fill",j<i?"#0F0F0F":"none");x.querySelector("svg").setAttribute("stroke",j<i?"#0F0F0F":"#C9C9C9")})});st.appendChild(b)})(i)}
   paintIcons();
   document.querySelectorAll("[data-back]").forEach(function(b){b.addEventListener("click",back)});
@@ -476,8 +460,8 @@ button.call{cursor:pointer}
   function showQ(d){$("steps").style.display="none";$("check-h").textContent="Almost there";$("check-q").style.display="flex";var s=$("q-safety");s.textContent="";s.appendChild(safetyBox(d,true));var t=$("q-tags");t.textContent="";if((d.seen_in_photo||[]).length||(d.from_words||[]).length){var c=el("div",{"class":"card"});c.appendChild(el("div",{"class":"cap"},"What we picked up"));c.appendChild(tagsBox(d));t.appendChild(c)}$("q-text").textContent=d.follow_up.question;$("q-help").textContent=(d.urgency==="urgent"||d.urgency==="emergency")?"No need to go near it to answer.":"";var o=$("q-opts");o.textContent="";(d.follow_up.options.length?d.follow_up.options:["Yes","No","Not sure"]).forEach(function(opt){var b=el("button",{type:"button","class":"btn ghost"},opt);b.addEventListener("click",function(){state.answers=[{q:d.follow_up.question,a:opt}];ev("follow_up_answered");hist.pop();run()});o.appendChild(b)})}
   function showResult(d){var gp=g(d);var oos=d.in_scope===false;$("r-svc-card").style.display=oos?"none":"";$("fb").style.display=oos?"none":"";var urgent=d.urgency==="urgent"||d.urgency==="emergency";var li=cap(d.likely_issue);$("r-title").textContent="Likely: "+(/^[A-Z]{2}/.test(li)?li:li.charAt(0).toLowerCase()+li.slice(1)).replace(/\bac\b/g,"AC").replace(/\bmcb\b/gi,"MCB");var c=$("r-conf");c.textContent="";c.appendChild(el("span",{"class":"pill "+d.confidence},(d.confidence==="high"?"High":d.confidence==="medium"?"Medium":"Low")+" confidence"));if(d.confidence_reason)c.appendChild(el("span",null,d.confidence_reason));
     var s=$("r-safety");s.textContent="";s.appendChild(safetyBox(d));$("r-expl").textContent=d.explanation;var t=$("r-tags");t.textContent="";t.appendChild(tagsBox(d));
-    $("r-icon").innerHTML=svg(gp.icon,26,"#222",1.7);var insp=d.service.id==="inspection_visit";$("r-service").textContent=insp?"Inspection visit":d.service.name;$("r-pro").textContent=insp?"An expert checks it and tells you what's needed":"Verified "+d.service.pro.toLowerCase().replace(/^ac /,"AC ")+" · trained for this job";$("r-price").textContent=(insp?"Inspection ₹":"Visit ₹")+gp.fee;$("r-slot").textContent=slot(urgent).text;
-    $("book").textContent=insp?"Book inspection":"Book "+(/^[A-Z]{2}/.test(d.service.pro)?d.service.pro:d.service.pro.toLowerCase());var emer=d.urgency==="emergency";$("book").className="btn "+(emer?"ghost":"purple");if(emer)$("book").textContent="Book a check once it's safe";
+    $("r-icon").innerHTML=svg(gp.icon,26,"#222",1.7);var insp=d.service.id==="inspection_visit";$("r-service").textContent=insp?"Inspection visit":d.service.name;$("r-pro").textContent=insp?"An expert checks it and tells you what's needed":"Verified "+d.service.pro.toLowerCase().replace(/^ac /,"AC ")+" · trained for this job";
+    $("book").textContent="Get my Fix Brief";var emer=d.urgency==="emergency";$("book").className="btn "+(emer?"ghost":"purple");if(emer)$("book").textContent="Get my Fix Brief for later";
     if(oos){$("r-title").textContent="This isn't a home repair";$("r-conf").textContent="";$("book").textContent="Back to home";$("book").className="btn";$("not-right").textContent="It is a home repair? Tell us more"}else{$("not-right").textContent="Not quite right? Tell us more"}
     state.feedback=null;$("up").classList.remove("on");$("down").classList.remove("on");var th=document.querySelector("#fb .thanks");if(th)th.remove();go("s-result")}
   $("diagnose").addEventListener("click",function(){state.answers=[];run()});
@@ -487,15 +471,16 @@ button.call{cursor:pointer}
 
   // ---------- booked ----------
   $("book").addEventListener("click",function(){var d=state.result;if(d.in_scope===false){ev("out_of_scope_home");hist=[];show("s-home");return}var gp=g(d);var urgent=d.urgency==="urgent"||d.urgency==="emergency";var insp=d.service.id==="inspection_visit";ev("book_click",{service:d.service.id,urgency:d.urgency});var p=gp.pro;var first=p[0].split(" ")[0];
-    $("b-id").textContent=(insp?"Inspection visit":d.service.name)+" · Visit ₹"+gp.fee+" · pay after service";
-    var tr=$("track");tr.textContent="";(slot(urgent).short.indexOf("60 min")>=0?[["Booked","done"],[first+" assigned","done"],["On the way","now"],["Fixed",""]]:[["Booked","done"],[first+" assigned","now"],["On the way",""],["Fixed",""]]).forEach(function(x){var st=el("div",{"class":"st "+x[1]});var dd=el("span",{"class":"d"});if(x[1]==="done")dd.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';st.appendChild(dd);st.appendChild(el("span",null,x[0]));tr.appendChild(st)});
-    $("b-init").textContent=p[0].split(" ").map(function(x){return x[0]}).join("");$("b-name").textContent=p[0];$("b-meta").textContent=p[1]+" · ★ "+p[2]+" · "+p[3]+" yrs";$("b-when").textContent=slot(urgent).short;
+    $("b-id").textContent=insp?"Inspection visit":d.service.name;$("b-continue").textContent="Find "+(insp?"an inspection":d.service.group)+" on UC";
     var sb=$("b-safe");sb.textContent="";if(urgent&&d.safety_steps&&d.safety_steps.length){var c=el("div",{"class":"danger",style:"background:#FFF8E6;border-color:#F3D58A;color:#5A4300"});var bb=el("b",{style:"color:#6B4A00"});bb.innerHTML=svg("warn",18,"#8A6100",2.2);bb.appendChild(document.createTextNode("Until the expert arrives"));c.appendChild(bb);var ol=document.createElement("ol");d.safety_steps.forEach(function(x){ol.appendChild(el("li",null,x))});c.appendChild(ol);sb.appendChild(c)}
-    $("b-seen").textContent="The expert sees this";$("b-problem").textContent=d.brief.problem;$("b-tell").textContent=d.brief.tell_expert;$("b-ask").textContent=d.brief.ask;$("b-notes").textContent="";$("b-notes-wrap").style.display="none";$("b-add").value="";
-    $("b-fee-l").textContent=insp?"Inspection fee":"Visit fee";$("b-fee").textContent="₹"+gp.fee;
+    $("b-seen").textContent="Show this to your expert";$("b-problem").textContent=d.brief.problem;$("b-tell").textContent=d.brief.tell_expert;$("b-ask").textContent=d.brief.ask;$("b-notes").textContent="";$("b-notes-wrap").style.display="none";$("b-add").value="";
     paintIcons($("s-booked"));hist=[];show("s-booked")});
   $("b-add-btn").addEventListener("click",function(){var v=$("b-add").value.trim();if(!v)return;var n=$("b-notes");n.textContent=(n.textContent?n.textContent+" · ":"")+v;$("b-notes-wrap").style.display="block";$("b-add").value="";ev("brief_note_added");toast("Added to the Fix Brief")});
   $("b-home").addEventListener("click",function(){resetForm("home");hist=[];show("s-home")});
+  function briefText(){var t="Fix Brief\nProblem: "+$("b-problem").textContent+"\nTell the expert: "+$("b-tell").textContent+"\nAsk: "+$("b-ask").textContent;var n=$("b-notes").textContent.trim();if(n)t+="\nMy note: "+n;return t}
+  function copyBrief(then){var t=briefText();function done(ok){then(ok)}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){done(true)},function(){done(false)})}else{var ta=el("textarea",null,t);ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand("copy")}catch(_){}ta.remove();done(ok)}}
+  $("b-copy").addEventListener("click",function(){ev("brief_copied");copyBrief(function(ok){toast(ok?"Brief copied. Paste it in your UC booking or show it to the expert.":"Couldn't copy. Take a screenshot instead.")})});
+  $("b-continue").addEventListener("click",function(){ev("handoff_click",{service:state.result&&state.result.service.id});var label=this.textContent.replace(/^Find /,"").replace(/ on UC$/,"");copyBrief(function(ok){toast((ok?"Brief copied. ":"")+"In the UC app, this opens "+label+" to book.")})});
   $("again").addEventListener("click",function(){resetForm("again");hist=["s-home"];ev("again");show("s-describe")});
 })();
 </script>
