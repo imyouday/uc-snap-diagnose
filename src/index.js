@@ -6,6 +6,7 @@ import { APP_HTML } from "./app.html.js";
 import { EVAL_HTML } from "./eval.html.js";
 import { WIRE_HTML } from "./wireframes.html.js";
 import CASES from "./cases.js";
+import { VT_WAV, VT_WEBM } from "./vt.js";
 
 // Fastest first. Each model gets MODEL_TIMEOUT_MS before we move on to the next.
 const MODEL_FALLBACKS = ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
@@ -317,6 +318,7 @@ export default {
     if (pathname === "/api/diagnose" && request.method === "POST") return diagnose(request, env);
     if (pathname === "/api/event" && request.method === "POST") return event(request);
     if (pathname === "/api/transcribe" && request.method === "POST") return transcribe(request, env);
+    if (pathname === "/__vt") { const t0 = Date.now(); const r = await transcribe(new Request("https://x/", { method: "POST", body: JSON.stringify({ debug: 1, audio: url.searchParams.get("f") === "webm" ? VT_WEBM : VT_WAV }) }), env); return json({ ms: Date.now() - t0, out: await r.json() }); }
     if (pathname === "/eval") return html(EVAL_HTML);
     if (pathname === "/wireframes") return html(WIRE_HTML);
     if (pathname === "/cases.json") return json(CASES);
