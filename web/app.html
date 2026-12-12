@@ -244,7 +244,7 @@ button.call{cursor:pointer}
   <div class="body">
     <div><div class="lbl">What do you see?</div><div class="chips" id="chips"></div></div>
     <div><div class="lbl"><label for="words">Tell us a bit more</label></div>
-      <div class="field"><textarea id="words" maxlength="1500" placeholder="Describe the issue you're facing"></textarea><button class="mic" id="mic" type="button" aria-label="Speak instead" hidden></button></div></div>
+      <div class="field"><textarea id="words" maxlength="1500" placeholder="Describe the issue you're facing"></textarea><button class="mic" id="mic" type="button" aria-label="Speak instead" hidden></button></div><div id="mic-hint" style="display:none;font-size:13px;color:var(--red);font-weight:600;margin-top:6px">● Listening… tap the mic again when you're done</div></div>
     <div>
       <label class="photo" for="file" id="photo">
         <span class="th" id="thumb" data-icon="cam"></span>
@@ -436,7 +436,19 @@ button.call{cursor:pointer}
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(SR){var mic=$("mic");mic.hidden=false;mic.innerHTML=svg("mic",20,"#0F0F0F",2);var rec=null;
     var langBtn=el("button",{type:"button","class":"chip",id:"mic-lang","aria-label":"Voice language"});langBtn.style.cssText="padding:4px 10px;font-size:12px;align-self:flex-start";var vlang="en-IN";langBtn.textContent="Voice: English";langBtn.addEventListener("click",function(){vlang=vlang==="en-IN"?"hi-IN":"en-IN";langBtn.textContent=vlang==="en-IN"?"Voice: English":"Voice: हिंदी"});mic.parentNode.parentNode.insertBefore(langBtn,mic.parentNode.nextSibling);
-    mic.addEventListener("click",function(){if(rec){rec.stop();return}rec=new SR();rec.lang=vlang;rec.interimResults=true;rec.continuous=false;var base=$("words").value.trim();rec.onresult=function(e){var t="";for(var i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;$("words").value=(base?base+" ":"")+t};rec.onend=function(){mic.classList.remove("rec");mic.setAttribute("aria-label","Speak instead");rec=null};rec.onerror=function(e){$("err").textContent=(e&&(e.error==="not-allowed"||e.error==="service-not-allowed"))?"Allow microphone access to speak, or type it instead.":(e&&e.error==="no-speech")?"Didn't catch anything. Tap the mic and speak again.":"Couldn't hear that. Try again or type it."};mic.classList.add("rec");mic.setAttribute("aria-label","Stop listening");$("err").textContent="";ev("mic_used");try{rec.start()}catch(_){rec=null;mic.classList.remove("rec")}})}
+    // Tap to start, tap to stop. Browsers end a session after a pause, so we quietly restart until the user taps again.
+    var on=false,finals="",base="",hint=$("mic-hint");
+    function paint(interim){$("words").value=[base,finals,interim].filter(Boolean).join(" ").replace(/\s+/g," ").trim()}
+    function stopUI(){on=false;mic.classList.remove("rec");mic.setAttribute("aria-label","Speak instead");if(hint)hint.style.display="none"}
+    function startRec(){rec=new SR();rec.lang=vlang;rec.interimResults=true;rec.continuous=true;
+      rec.onresult=function(e){var interim="";for(var i=e.resultIndex;i<e.results.length;i++){var t=e.results[i][0].transcript.trim();if(e.results[i].isFinal)finals=(finals+" "+t).trim();else interim+=" "+t}paint(interim.trim())};
+      rec.onerror=function(e){var err=e&&e.error;if(err==="no-speech"||err==="aborted")return;if(err==="not-allowed"||err==="service-not-allowed"){$("err").textContent="Allow microphone access to speak, or type it instead."}else{$("err").textContent="Couldn't hear that. Try again or type it."}stopUI()};
+      rec.onend=function(){rec=null;paint("");if(on){try{startRec()}catch(_){stopUI()}}};
+      rec.start()}
+    window._micStop=function(){if(on){stopUI();if(rec)rec.stop()}};
+    mic.addEventListener("click",function(){if(on){stopUI();if(rec)rec.stop();return}
+      on=true;finals="";base=$("words").value.trim();$("err").textContent="";mic.classList.add("rec");mic.setAttribute("aria-label","Stop listening");if(hint)hint.style.display="block";ev("mic_used");
+      try{startRec()}catch(_){stopUI();$("err").textContent="Couldn't start the microphone. Type it instead."}})}
 
   // ---------- analysing ----------
   var stepTimer;
@@ -452,7 +464,7 @@ button.call{cursor:pointer}
 
   // ---------- run ----------
   var reqId=0,busy=false;
-  function run(){if(busy)return;$("err").textContent="";var text=$("words").value.trim();if(!text&&!state.chips.length&&!state.image){$("err").textContent="Pick what you see, add a few words or a photo first.";return}
+  function run(){if(busy)return;if(window._micStop)window._micStop();$("err").textContent="";var text=$("words").value.trim();if(!text&&!state.chips.length&&!state.image){$("err").textContent="Pick what you see, add a few words or a photo first.";return}
     go("s-check");$("check-h").textContent="Checking your problem";$("check-q").style.display="none";steps(!!state.image);var t0=Date.now();var my=++reqId;busy=true;$("diagnose").disabled=true;
     var ctl=window.AbortController?new AbortController():null;var guard=setTimeout(function(){if(ctl)ctl.abort()},60000);
     fetch("/api/diagnose",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:text,chips:state.chips,image:state.image,answers:state.answers,session:session,source:state.source}),signal:ctl?ctl.signal:undefined})
