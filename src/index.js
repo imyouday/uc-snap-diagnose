@@ -230,6 +230,8 @@ async function diagnose(request, env) {
   const safety = applySafety(`${userWords}\n${answers.map((a) => a.a).join(" ")}`, ai);
   // never tell someone with a fire or gas emergency "this isn't a home repair"
   if (safety.safety_rules.length) ai.in_scope = true;
+  // in an emergency, act first: no questions
+  if (safety.urgency === "emergency") ai.follow_up_question = "";
   const service = byId(ai.service_id);
   const result = {
     likely_issue: ai.likely_issue,
