@@ -422,7 +422,9 @@ button.call{cursor:pointer}
   // ---------- entry ----------
   var from=new URLSearchParams(location.search).get("from");
   show(from==="booking"?"s-done":"s-home");ev("open",{from:from||"direct"});
-  function start(src){state.source=src;ev("start",{source:src});go("s-describe")}
+  // every new start is a clean slate: no chips, words, photo, answers or old result from last time
+  function resetForm(src){if(window._micStop)window._micStop();reqId++;busy=false;clearTimeout(stepTimer);state={chips:[],image:null,answers:[],result:null,feedback:null,source:src||"home"};document.querySelectorAll(".chip").forEach(function(b){b.classList.remove("sel");b.setAttribute("aria-pressed","false")});$("words").value="";$("file").value="";setPhoto(null);$("err").textContent="";$("diagnose").disabled=false;$("check-q").style.display="none";$("check-h").textContent="Checking your problem"}
+  function start(src){resetForm(src);ev("start",{source:src});go("s-describe")}
   document.querySelectorAll("[data-start]").forEach(function(b){b.addEventListener("click",function(){start(b.getAttribute("data-start"))})});
   $("done-try").addEventListener("click",function(){hist=["s-home"];start("booking_card")});
   $("done-ok").addEventListener("click",function(){ev("booking_card_dismissed");show("s-home")});
@@ -494,8 +496,8 @@ button.call{cursor:pointer}
     $("b-fee-l").textContent=insp?"Inspection fee":"Visit fee";$("b-fee").textContent="₹"+gp.fee;
     paintIcons($("s-booked"));hist=[];show("s-booked")});
   $("b-add-btn").addEventListener("click",function(){var v=$("b-add").value.trim();if(!v)return;var n=$("b-notes");n.textContent=(n.textContent?n.textContent+" · ":"")+v;$("b-notes-wrap").style.display="block";$("b-add").value="";ev("brief_note_added");toast("Added to the Fix Brief")});
-  $("b-home").addEventListener("click",function(){hist=[];show("s-home")});
-  $("again").addEventListener("click",function(){state={chips:[],image:null,answers:[],result:null,feedback:null,source:"again"};document.querySelectorAll(".chip").forEach(function(b){b.classList.remove("sel");b.setAttribute("aria-pressed","false")});$("words").value="";$("file").value="";setPhoto(null);hist=["s-home"];ev("again");show("s-describe")});
+  $("b-home").addEventListener("click",function(){resetForm("home");hist=[];show("s-home")});
+  $("again").addEventListener("click",function(){resetForm("again");hist=["s-home"];ev("again");show("s-describe")});
 })();
 </script>
 </body>
