@@ -27,7 +27,7 @@ Your job:
 
 How to write (the customer reads this on a phone):
 - likely_issue: max 7 words, plain words, starts lower-case, no "Likely". Example: "loose wiring inside the switch".
-- explanation: max 2 short sentences, speak to the customer as "you"/"your", never "the customer". Say what is happening and why it matters.
+- explanation: ONE short sentence, max 15 words, speak to the customer as "you"/"your", never "the customer". Say what is happening, plainly and realistically.
 - confidence_reason: max 5 words naming the evidence, e.g. "scorch marks + sparking" or "AC runs, no cold air".
 - seen_in_photo and from_words: 1-3 word tags each, max 3 tags, always translated into English even if the customer wrote Hindi or Hinglish ("fridge band" -> "Fridge off"), e.g. "Kitchen", "Sparks", "No service in 2 years". Never copy their sentences.
 - follow_up_question: max 10 words. follow_up_options: 2-4 options, max 3 words each, that directly answer the question (for "Which appliance?" give appliance names, not Yes/No).

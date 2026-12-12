@@ -284,8 +284,8 @@ button.call{cursor:pointer}
     <div style="display:flex;flex-direction:column;gap:8px"><h1 id="r-title" style="font-size:24px;font-weight:800;letter-spacing:-.3px;line-height:1.2"></h1><div class="conf" id="r-conf"></div></div>
     <div id="r-safety"></div>
     <div class="card"><div class="cap">What's happening</div><p id="r-expl" style="font-size:15px;line-height:1.5"></p><div id="r-tags"></div></div>
-    <div class="card line" style="gap:12px" id="r-svc-card">
-      <div class="cap">Who fixes this</div>
+    <div class="card line" style="gap:12px;border:2px solid var(--purple);background:#F6F2FF;box-shadow:0 4px 14px rgba(110,66,229,.18)" id="r-svc-card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div class="cap" style="color:var(--purple)">Who fixes this</div><span style="font-size:11px;font-weight:700;color:#fff;background:var(--purple);border-radius:999px;padding:3px 9px">Recommended</span></div>
       <div class="svc"><div class="ic" id="r-icon"></div><div><b id="r-service"></b><div class="muted" id="r-pro"></div></div></div>
       <div class="row"><span data-icon="tag"></span><span><span class="price" id="r-price"></span> · final quote before work starts</span></div>
       <div class="row"><span data-icon="clock"></span><span id="r-slot"></span></div>
