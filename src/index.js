@@ -275,6 +275,7 @@ async function transcribe(request, env) {
   if (!m || m[2].length > 3_500_000) return json({ error: "Couldn't use that recording. Try again or type it." }, 400);
   const mime = m[1].toLowerCase() === "audio/x-m4a" ? "audio/mp4" : m[1].toLowerCase();
   const prompt = "Transcribe what the speaker says about a problem at home. Write exactly what was said, in the language and script used (Hindi in Devanagari, English or Hinglish in Roman letters). Return only the words, nothing else. If there is no clear speech, return an empty string.";
+  const tried = [];
   for (const model of MODEL_FALLBACKS) {
     try {
       const gc = { temperature: 0 };
@@ -285,14 +286,15 @@ async function transcribe(request, env) {
         body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }, { inline_data: { mime_type: mime, data: m[2] } }] }], generationConfig: gc }),
         signal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
       });
-      if (!res.ok) { console.log(JSON.stringify({ ev: "transcribe_fail", model, status: res.status })); continue; }
+      if (!res.ok) { tried.push(`${model}:${res.status}:${(await res.text()).slice(0, 120)}`); continue; }
       const data = await res.json();
       const text = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("").trim().replace(/^"|"$/g, "").slice(0, 1000);
       console.log(JSON.stringify({ event: "transcribe", model, mime, chars: text.length }));
       return json({ text });
-    } catch (e) { console.log(JSON.stringify({ ev: "transcribe_fail", model, why: e.name })); }
+    } catch (e) { tried.push(`${model}:${e.name}`); }
   }
-  return json({ error: "Couldn't hear that just now. Try again or type it." }, 502);
+  console.log(JSON.stringify({ ev: "transcribe_fail", tried }));
+  return json({ error: "Couldn't hear that just now. Try again or type it.", ...(body.debug ? { tried } : {}) }, 502);
 }
 
 async function event(request) {
