@@ -433,22 +433,20 @@ button.call{cursor:pointer}
   function photoSub(){if(state.image)return;var risky=state.chips.indexOf("Sparks or burning smell")>=0||state.chips.indexOf("Water leaking")>=0;$("photo-s").textContent=risky?"Optional · only if it's safe to go near":"Optional"}
   $("file").addEventListener("change",function(e){var f=e.target.files&&e.target.files[0];if(!f)return;var img=new Image();var url=URL.createObjectURL(f);img.onload=function(){var s=Math.min(1,1024/Math.max(img.width,img.height));var c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);state.image=c.toDataURL("image/jpeg",0.8);URL.revokeObjectURL(url);setPhoto(state.image);$("err").textContent="";ev("photo_added")};img.onerror=function(){$("err").textContent="That photo couldn't be read. Try another."};img.src=url});
   // voice input where the browser supports it
-  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(SR){var mic=$("mic");mic.hidden=false;mic.innerHTML=svg("mic",20,"#0F0F0F",2);var rec=null;
-    var langBtn=el("button",{type:"button","class":"chip",id:"mic-lang","aria-label":"Voice language"});langBtn.style.cssText="padding:4px 10px;font-size:12px;align-self:flex-start";var vlang="en-IN";langBtn.textContent="Voice: English";langBtn.addEventListener("click",function(){vlang=vlang==="en-IN"?"hi-IN":"en-IN";langBtn.textContent=vlang==="en-IN"?"Voice: English":"Voice: हिंदी"});mic.parentNode.parentNode.insertBefore(langBtn,mic.parentNode.nextSibling);
-    // Tap to start, tap to stop. Browsers end a session after a pause, so we quietly restart until the user taps again.
-    var on=false,finals="",base="",hint=$("mic-hint");
-    function paint(interim){$("words").value=[base,finals,interim].filter(Boolean).join(" ").replace(/\s+/g," ").trim()}
-    function stopUI(){on=false;mic.classList.remove("rec");mic.setAttribute("aria-label","Speak instead");if(hint)hint.style.display="none"}
-    function startRec(){rec=new SR();rec.lang=vlang;rec.interimResults=true;rec.continuous=true;
-      rec.onresult=function(e){var interim="";for(var i=e.resultIndex;i<e.results.length;i++){var t=e.results[i][0].transcript.trim();if(e.results[i].isFinal)finals=(finals+" "+t).trim();else interim+=" "+t}paint(interim.trim())};
-      rec.onerror=function(e){var err=e&&e.error;if(err==="no-speech"||err==="aborted")return;if(err==="not-allowed"||err==="service-not-allowed"){$("err").textContent="Allow microphone access to speak, or type it instead."}else{$("err").textContent="Couldn't hear that. Try again or type it."}stopUI()};
-      rec.onend=function(){rec=null;paint("");if(on){try{startRec()}catch(_){stopUI()}}};
-      rec.start()}
-    window._micStop=function(){if(on){stopUI();if(rec)rec.stop()}};
-    mic.addEventListener("click",function(){if(on){stopUI();if(rec)rec.stop();return}
-      on=true;finals="";base=$("words").value.trim();$("err").textContent="";mic.classList.add("rec");mic.setAttribute("aria-label","Stop listening");if(hint)hint.style.display="block";ev("mic_used");
-      try{startRec()}catch(_){stopUI();$("err").textContent="Couldn't start the microphone. Type it instead."}})}
+  // Voice: tap to start recording, tap again to stop; the server writes down what was said.
+  (function(){var mic=$("mic"),hint=$("mic-hint");if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder))return;
+    mic.hidden=false;mic.innerHTML=svg("mic",20,"#0F0F0F",2);var mr=null,chunks=[],stream=null,timer=null,busyT=false;
+    function setHint(t,c){if(!hint)return;hint.textContent=t;hint.style.color=c||"var(--red)";hint.style.display=t?"block":"none"}
+    function pickType(){var ts=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"];for(var i=0;i<ts.length;i++){if(MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(ts[i]))return ts[i]}return ""}
+    function stopRec(){if(mr&&mr.state!=="inactive")mr.stop();clearTimeout(timer)}
+    window._micStop=stopRec;
+    function send(blob){busyT=true;setHint("Writing down what you said…","var(--purple)");mic.disabled=true;var fr=new FileReader();fr.onload=function(){fetch("/api/transcribe",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({audio:fr.result})}).then(function(r){return r.json()}).then(function(d){if(d.error){$("err").textContent=d.error;return}if(!d.text){$("err").textContent="Didn't catch anything. Tap the mic and speak again.";return}var w=$("words");w.value=(w.value.trim()?w.value.trim()+" ":"")+d.text}).catch(function(){$("err").textContent="Couldn't reach the server. Type it instead."}).then(function(){busyT=false;mic.disabled=false;setHint("")})};fr.readAsDataURL(blob)}
+    mic.addEventListener("click",function(){if(busyT)return;if(mr&&mr.state==="recording"){stopRec();return}$("err").textContent="";
+      navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){stream=st;chunks=[];var type=pickType();mr=type?new MediaRecorder(st,{mimeType:type}):new MediaRecorder(st);
+        mr.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
+        mr.onstop=function(){stream.getTracks().forEach(function(t){t.stop()});mic.classList.remove("rec");mic.setAttribute("aria-label","Speak instead");var blob=new Blob(chunks,{type:(mr.mimeType||type||"audio/webm").split(";")[0]});mr=null;if(blob.size<1500){setHint("");$("err").textContent="That was too short. Tap the mic, speak, then tap again.";return}send(blob)};
+        mr.start(250);mic.classList.add("rec");mic.setAttribute("aria-label","Stop recording");setHint("● Recording… tap the mic again when you're done");ev("mic_used");timer=setTimeout(stopRec,60000)
+      }).catch(function(){$("err").textContent="Allow microphone access to speak, or type it instead."})})})();
 
   // ---------- analysing ----------
   var stepTimer;
