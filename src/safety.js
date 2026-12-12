@@ -20,6 +20,8 @@ export const RULES = [
   },
   {
     id: "sparks_burning", level: "urgent",
+    // "light jal rahi hai" means a light is on, not something burning
+    excuse: /\b(lights?|bulbs?|batti|indicators?|led|lamps?|diya|tube ?lights?)\b[^.!?\n]{0,20}?\bjal(ti|ta|te)?\s*(raha|rahi|rahe|gaya|gayi|hai|ni|nahi)?\b|(बत्ती|लाइट|बल्ब)[^।.!?\n]{0,15}जल/gi,
     match: /(spark|sparking|chingari|burning smell|burnt smell|smells? (of |like )?(burn|burnt|burning)|plastic smell|jalne ki|jal gaya|jal raha|melt|melting|short circuit|shot circuit|black marks?|scorch|चिंगारी|जल रह|जलने|जल गय)/i,
     steps: ["Switch off the MCB for that room", "Don't touch the switch, socket or wire", "Keep children away from it"],
   },

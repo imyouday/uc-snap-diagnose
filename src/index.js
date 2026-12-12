@@ -6,6 +6,8 @@ import { APP_HTML } from "./app.html.js";
 import { EVAL_HTML } from "./eval.html.js";
 import { WIRE_HTML } from "./wireframes.html.js";
 import CASES from "./cases.js";
+import { SAFETY_CASES } from "./safety_cases.js";
+import EVAL_RESULTS from "./eval_results.js";
 
 // Fastest first. Each model gets MODEL_TIMEOUT_MS before we move on to the next.
 const MODEL_FALLBACKS = ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
@@ -321,6 +323,13 @@ export default {
     if (pathname === "/eval") return html(EVAL_HTML);
     if (pathname === "/wireframes") return html(WIRE_HTML);
     if (pathname === "/cases.json") return json(CASES);
+    if (pathname === "/eval-results.json") return json(EVAL_RESULTS);
+    if (pathname === "/safety.json") {
+      const base = { urgency: "soon", likely_issue: "", explanation: "", safety_steps: [] };
+      const results = SAFETY_CASES.map(([text, expected]) => { const got = applySafety(text, base).safety_rules.join(","); return { text, expected, got, ok: got === (expected || "") }; });
+      const cap = applySafety("tap leaking", { ...base, urgency: "emergency" });
+      return json({ results, cap_ok: cap.urgency === "urgent" });
+    }
     if (pathname === "/services.json") return json(SERVICES);
     if (pathname === "/health") return json({ ok: true, geminiKeySet: Boolean(env.GEMINI_KEY) });
     return new Response("Not found", { status: 404 });

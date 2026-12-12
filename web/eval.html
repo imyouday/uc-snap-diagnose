@@ -1,31 +1,61 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Snap & Diagnose · test set</title>
+<title>Snap & Diagnose · evaluation lab</title>
 <style>
-body{font-family:Inter,system-ui,sans-serif;margin:0;padding:24px;color:#0F0F0F;background:#fff}
-h1{margin:0 0 6px;font-size:22px}.muted{color:#595959;font-size:13px}
-.stats{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}.stat{background:#F5F5F5;border-radius:10px;padding:12px 16px;min-width:150px}
-.stat b{display:block;font-size:24px}
-table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid #E3E3E3;padding:8px;text-align:left;vertical-align:top}
-th{background:#0F0F0F;color:#fff;position:sticky;top:0}.ok{color:#145C2B;font-weight:600}.no{color:#A21C1C;font-weight:600}
-button{height:44px;padding:0 18px;border-radius:10px;border:none;background:#0F0F0F;color:#fff;font:600 14px Inter,system-ui,sans-serif;cursor:pointer;margin-right:8px}
-button.ghost{background:#fff;color:#0F0F0F;border:1px solid #D6D6D6}
-</style></head><body>
-<h1>Snap &amp; Diagnose · test set</h1>
-<p class="muted">Runs every labelled case through the live app (text only), one every few seconds to stay inside the free AI limits, and scores it.</p>
-<p style="margin-top:12px"><button id="run" type="button">Run test set</button><button id="csv" class="ghost" type="button">Download CSV</button> <span class="muted" id="status"></span></p>
-<div class="stats" id="stats"></div>
-<table><thead><tr><th>#</th><th>Symptom</th><th>Expected service</th><th>Got</th><th>Service</th><th>Same group</th><th>Expected urgency</th><th>Got</th><th>Safety</th><th>Conf.</th></tr></thead><tbody id="rows"></tbody></table>
+:root{--pur:#5B34D6;--lav:#F1EDFF;--ink:#0F0F0F;--grey:#595959;--line:#E3E3E3;--ok:#145C2B;--no:#A21C1C}
+body{font-family:Inter,system-ui,-apple-system,sans-serif;margin:0;color:var(--ink);background:#FAFAFA}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
+h1{margin:0 0 6px;font-size:26px}h2{font-size:19px;margin:34px 0 4px}
+.muted{color:var(--grey);font-size:14px;line-height:1.5}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:20px 0 6px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card b{display:block;font-size:28px;color:var(--pur)}.card .t{font-weight:600;margin-top:2px}.card .bar{font-size:13px;color:var(--grey);margin-top:4px}
+.pass{color:var(--ok);font-weight:700}.fail{color:var(--no);font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:14px;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:12px}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+th{background:var(--ink);color:#fff;font-weight:600}
+tr.miss td{background:#FFF4F4}
+td.ok{color:var(--ok);font-weight:700}td.no{color:var(--no);font-weight:700}
+a{color:var(--pur)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+button{height:42px;padding:0 16px;border-radius:10px;border:none;background:var(--pur);color:#fff;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+button.ghost{background:#fff;color:var(--ink);border:1px solid #D6D6D6}
+.note{background:var(--lav);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:14px;line-height:1.5}
+</style></head><body><div class="wrap">
+<h1>Snap &amp; Diagnose · evaluation lab</h1>
+<p class="muted">Two checks. The <b>safety set</b> runs the safety rules on 33 cases right here, instantly and without AI. The <b>service set</b> is 40 real public posts from the discovery engine, each labelled with the UC service a person would pick, run through the live app. Concept demo for a product case study; not affiliated with Urban Company.</p>
+<div class="cards" id="cards"></div>
+
+<h2>Safety set · 33 cases</h2>
+<p class="muted">Each case is a customer's words and the safety rule that must fire, or none (to catch false alarms such as AC refrigerant "gas" or "no sparks"). Pass bar: every case right, missed danger 0.</p>
+<table><thead><tr><th>#</th><th>Customer's words</th><th>Must trigger</th><th>Triggered</th><th></th></tr></thead><tbody id="srows"></tbody></table>
+
+<h2>Service set · 40 real posts</h2>
+<p class="muted" id="svc-sub">Saved run. Pass bars: right service ≥ 80%, right category (type of expert) ≥ 90%.</p>
+<div class="row"><button id="run" type="button">Re-run live (about 5 minutes)</button><button id="csv" class="ghost" type="button">Download CSV</button><span class="muted" id="status"></span></div>
+<div class="note" id="misses"></div>
+<table><thead><tr><th>#</th><th>Post, in the person's words</th><th>Expected service</th><th>App picked</th><th>Service</th><th>Category</th><th>Urgency</th></tr></thead><tbody id="rows"></tbody></table>
+</div>
 <script>
 (function(){
-var URG={can_wait:0,soon:1,urgent:2,emergency:3},cases=[],results=[],services={};
+var cases=[],services={},saved=null,results=[],safety=null;
 function el(t,txt,cls){var n=document.createElement(t);if(txt!=null)n.textContent=txt;if(cls)n.className=cls;return n}
 function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
-Promise.all([fetch("/cases.json").then(function(r){return r.json()}),fetch("/services.json").then(function(r){return r.json()})]).then(function(a){cases=a[0];a[1].forEach(function(s){services[s.id]=s});document.getElementById("status").textContent=cases.length+" cases loaded"});
-function stats(){var n=results.length;if(!n)return;var svc=results.filter(function(r){return r.svcOk}).length,grp=results.filter(function(r){return r.grpOk}).length;var risky=results.filter(function(r){return URG[r.c.expected_urgency]>=2}),caught=risky.filter(function(r){return r.urgOk}).length;var unsure=results.filter(function(r){return r.got&&(r.got.service.id==="inspection_visit"||r.got.confidence==="low")}).length;var st=document.getElementById("stats");st.textContent="";[["Right service",svc,n],["Right category",grp,n],["Safety cases caught",caught,risky.length],["Said unsure",unsure,n]].forEach(function(x){var d=el("div",null,"stat");d.appendChild(el("b",(x[2]?Math.round(100*x[1]/x[2]):0)+"%"));d.appendChild(el("span",x[0]+": "+x[1]+" of "+x[2],"muted"));st.appendChild(d)})}
-function row(r,i){var tr=document.createElement("tr");var g=r.got;[i+1,r.c.text,r.c.expected_service,g?g.service.id:(r.error||"error")].forEach(function(v){tr.appendChild(el("td",String(v)))});tr.appendChild(el("td",r.svcOk?"✓":"✗",r.svcOk?"ok":"no"));tr.appendChild(el("td",r.grpOk?"✓":"✗",r.grpOk?"ok":"no"));tr.appendChild(el("td",r.c.expected_urgency));tr.appendChild(el("td",g?g.urgency:"-"));var risky=URG[r.c.expected_urgency]>=2;tr.appendChild(el("td",risky?(r.urgOk?"✓ caught":"✗ missed"):"-",risky?(r.urgOk?"ok":"no"):""));tr.appendChild(el("td",g?g.confidence:"-"));document.getElementById("rows").appendChild(tr)}
-document.getElementById("run").addEventListener("click",async function(){this.disabled=true;results=[];document.getElementById("rows").textContent="";for(var i=0;i<cases.length;i++){var c=cases[i];document.getElementById("status").textContent="Running "+(i+1)+" of "+cases.length+"…";var r={c:c};for(var attempt=0;attempt<3;attempt++){try{var res=await fetch("/api/diagnose",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:c.text,source:"eval",session:"eval",answers:[{q:"(test run)",a:"No further detail"}]})});var d=await res.json();if(res.status===429){await sleep(20000);continue}if(!res.ok)throw new Error(d.error);r.got=d;break}catch(e){r.error=e.message;break}}
-if(r.got){var exp=services[c.expected_service]||{};r.svcOk=r.got.service.id===c.expected_service;r.grpOk=r.got.service.group===exp.group;r.urgOk=URG[r.got.urgency]>=2}results.push(r);row(r,i);stats();await sleep(4500)}document.getElementById("status").textContent="Done: "+results.length+" cases";this.disabled=false});
-document.getElementById("csv").addEventListener("click",function(){var lines=[["id","text","expected_service","got_service","service_ok","group_ok","expected_urgency","got_urgency","confidence","safety_rules","source_url"].join(",")];results.forEach(function(r){var g=r.got||{service:{}};lines.push([r.c.id,r.c.text,r.c.expected_service,g.service.id||r.error,r.svcOk,r.grpOk,r.c.expected_urgency,g.urgency,g.confidence,(g.safety_rules||[]).join("|"),r.c.source_url||""].map(function(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'}).join(","))});var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));a.download="snap-diagnose-test-results.csv";a.click()});
+function nm(id){return services[id]?services[id].name:id}
+function card(big,t,bar,ok){var c=el("div",null,"card");c.appendChild(el("b",big));c.appendChild(el("div",t,"t"));var b=el("div",null,"bar");b.appendChild(document.createTextNode(bar+"  "));if(ok!=null)b.appendChild(el("span",ok?"✓ passed":"✗ below bar",ok?"pass":"fail"));c.appendChild(b);return c}
+function summary(){var cd=document.getElementById("cards");cd.textContent="";if(safety){var sp=safety.results.filter(function(r){return r.ok}).length+(safety.cap_ok?1:0),sn=safety.results.length+1;var missed=safety.results.filter(function(r){return r.expected&&!r.ok}).length;cd.appendChild(card(sp+"/"+sn,"Safety cases right","Bar: all",sp===sn));cd.appendChild(card(String(missed),"Missed dangers","Bar: 0",missed===0))}
+  var rs=results.filter(function(r){return r.got});if(rs.length){var n=rs.length,sv=rs.filter(function(r){return r.svcOk}).length,gp=rs.filter(function(r){return r.grpOk}).length;var oos=rs.filter(function(r){return r.c.out_of_scope}),oosOk=oos.filter(function(r){return r.got.in_scope===false}).length;
+  cd.appendChild(card(Math.round(100*sv/n)+"%","Right service · "+sv+" of "+n,"Bar: 80%",sv/n>=0.8));cd.appendChild(card(Math.round(100*gp/n)+"%","Right category · "+gp+" of "+n,"Bar: 90%",gp/n>=0.9));if(oos.length)cd.appendChild(card(oosOk+"/"+oos.length,"Off-topic posts caught","Laptop, salon, physio…",null))}}
+function paintSafety(){var tb=document.getElementById("srows");tb.textContent="";safety.results.forEach(function(r,i){var tr=el("tr");if(!r.ok)tr.className="miss";[i+1,r.text,r.expected||"none (no false alarm)",r.got||"none"].forEach(function(v){tr.appendChild(el("td",String(v)))});tr.appendChild(el("td",r.ok?"✓":"✗",r.ok?"ok":"no"));tb.appendChild(tr)});var tr=el("tr");[safety.results.length+1,"The AI alone says “emergency” for a leaking tap","capped to urgent",safety.cap_ok?"capped to urgent":"not capped"].forEach(function(v){tr.appendChild(el("td",String(v)))});tr.appendChild(el("td",safety.cap_ok?"✓":"✗",safety.cap_ok?"ok":"no"));tb.appendChild(tr)}
+function score(r){var exp=services[r.c.expected_service]||{};r.svcOk=r.got.service.id===r.c.expected_service;r.grpOk=r.got.service.group===exp.group}
+function row(r,i){var tr=el("tr");if(r.got&&!r.svcOk)tr.className="miss";tr.appendChild(el("td",String(i+1)));var td=el("td");td.appendChild(document.createTextNode(r.c.text+" "));if(r.c.source_url){var a=el("a","source ↗");a.href=r.c.source_url;a.target="_blank";a.rel="noopener";td.appendChild(a)}tr.appendChild(td);tr.appendChild(el("td",nm(r.c.expected_service)));tr.appendChild(el("td",r.got?(r.got.in_scope===false?"Not a home repair":nm(r.got.service.id)):(r.error||"error")));tr.appendChild(el("td",r.got?(r.svcOk?"✓":"✗"):"-",r.got?(r.svcOk?"ok":"no"):""));tr.appendChild(el("td",r.got?(r.grpOk?"✓":"✗"):"-",r.got?(r.grpOk?"ok":"no"):""));tr.appendChild(el("td",r.got?r.got.urgency:"-"));document.getElementById("rows").appendChild(tr)}
+function paintMisses(){var m=results.filter(function(r){return r.got&&!r.svcOk});var box=document.getElementById("misses");box.textContent="";if(!m.length){box.textContent="No misses in this run.";return}box.appendChild(el("b","Misses: "));m.forEach(function(r,i){box.appendChild(document.createTextNode((i?" · ":"")+"“"+r.c.text.slice(0,60)+(r.c.text.length>60?"…":"")+"” went to "+nm(r.got.service.id)+" (expected "+nm(r.c.expected_service)+")"+(r.grpOk?", same type of expert":"")))})}
+function paintAll(){document.getElementById("rows").textContent="";results.forEach(row);paintMisses();summary()}
+Promise.all([fetch("/cases.json").then(function(r){return r.json()}),fetch("/services.json").then(function(r){return r.json()}),fetch("/eval-results.json").then(function(r){return r.json()}),fetch("/safety.json").then(function(r){return r.json()})]).then(function(a){cases=a[0];a[1].forEach(function(s){services[s.id]=s});saved=a[2];safety=a[3];paintSafety();
+  var byId={};(saved.results||[]).forEach(function(x){byId[x.id]=x});results=cases.map(function(c){var s=byId[c.id];var r={c:c};if(s&&s.got){r.got={service:{id:s.got,group:s.group},urgency:s.urgency,confidence:s.confidence,in_scope:s.in_scope};score(r)}return r});
+  document.getElementById("svc-sub").textContent="Saved run from "+saved.date+" on the live app (text only; a follow-up question is answered “no further detail”). Pass bars: right service ≥ 80%, right category (type of expert) ≥ 90%.";paintAll()});
+document.getElementById("run").addEventListener("click",async function(){this.disabled=true;results=cases.map(function(c){return {c:c}});paintAll();var i=0,done=0,btn=this;async function worker(){while(i<cases.length){var k=i++,c=cases[k],r=results[k];for(var a=0;a<3;a++){try{var res=await fetch("/api/diagnose",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:c.text,source:"eval",session:"eval",answers:[{q:"(test run)",a:"No further detail"}]})});var d=await res.json();if(res.status===429){await sleep(15000);continue}if(!res.ok)throw new Error(d.error);r.got=d;score(r);break}catch(e){r.error=e.message;break}}done++;document.getElementById("status").textContent="Running: "+done+" of "+cases.length;paintAll();await sleep(1500)}}
+  await Promise.all([worker(),worker()]);document.getElementById("status").textContent="Live run finished";btn.disabled=false});
+document.getElementById("csv").addEventListener("click",function(){var lines=[["id","text","expected_service","got_service","service_ok","category_ok","urgency","confidence","source_url"].join(",")];results.forEach(function(r){var g=r.got||{service:{}};lines.push([r.c.id,r.c.text,r.c.expected_service,g.service.id||r.error||"",r.svcOk,r.grpOk,g.urgency||"",g.confidence||"",r.c.source_url||""].map(function(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'}).join(","))});var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));a.download="snap-diagnose-service-set.csv";a.click()});
 })();
 </script></body></html>
