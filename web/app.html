@@ -217,7 +217,7 @@ button.call{cursor:pointer}
   </button>
   <div class="sec"><div class="grid" id="home-grid"></div></div>
   <div class="sec"><h2>Recent</h2>
-    <div class="recent"><div class="svc"><div class="ic" data-icon="ac"></div></div><div><b style="font-size:15px">Split AC repair</b><div class="muted">2 weeks ago · Rated 5★</div></div><button class="rb" type="button" data-toast="Rebooking isn't part of this demo">Rebook</button></div>
+    <div class="recent"><div class="svc"><div class="ic" data-icon="clean"></div></div><div><b style="font-size:15px">Home deep cleaning</b><div class="muted">3 weeks ago · Rated 5★</div></div><button class="rb" type="button" data-toast="Rebooking isn't part of this demo">Rebook</button></div>
   </div>
   <p class="legal">Concept demo for a product case study. Not the real Urban Company app. Prices, slots and professionals are illustrative.</p>
   <div class="nav-sp"></div>
@@ -299,12 +299,13 @@ button.call{cursor:pointer}
 <section class="screen" id="s-booked">
   <div class="okhead" style="padding-top:22px">
     <div class="tick"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0B7A3B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-    <h1>Booking confirmed</h1>
+    <h1>Your Fix Brief is ready</h1>
     <p class="muted" id="b-id"></p>
+    <p class="muted" style="font-size:14px;margin-top:2px">Book on UC and the expert gets this before arriving.</p>
   </div>
   <div class="body">
-    <div class="track" id="track"></div>
-    <div class="card line" style="gap:14px">
+    <div class="track" id="track" style="display:none"></div>
+    <div class="card line" style="gap:14px;display:none">
       <div class="pro"><div class="av" id="b-init"></div><div><b style="font-size:16px" id="b-name"></b><div class="muted" id="b-meta"></div></div><button class="call" type="button" aria-label="Call" data-toast="Calls aren't part of this demo" data-icon="phone"></button></div>
       <div class="row"><span data-icon="clock"></span><span id="b-when" style="color:var(--ink);font-weight:600"></span></div>
       <div class="row"><span data-icon="home"></span><span>Home · Kothrud, Pune</span></div>
@@ -321,16 +322,16 @@ button.call{cursor:pointer}
         <button type="button" id="b-add-btn" class="rb" style="height:44px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:0 14px;font-weight:700;color:var(--purple);cursor:pointer">Add</button>
       </div>
     </div>
-    <div class="card line" style="gap:0">
+    <div class="card line" style="gap:0;display:none">
       <div class="cap" style="margin-bottom:6px">Payment</div>
       <div class="kv" style="border-top:none"><span id="b-fee-l">Visit fee</span><span id="b-fee" style="font-weight:700"></span></div>
       <div class="kv"><span>Repair cost</span><span>Quoted before work starts</span></div>
       <div class="kv"><span>Pay</span><span>After service</span></div>
     </div>
-    <div style="display:flex;justify-content:center;gap:24px"><button class="link" type="button" data-toast="Rescheduling isn't part of this demo">Reschedule</button><button class="link" type="button" data-toast="Cancelling isn't part of this demo" style="color:var(--red)">Cancel booking</button></div>
+    <div style="display:none;justify-content:center;gap:24px"><button class="link" type="button" data-toast="Rescheduling isn't part of this demo">Reschedule</button><button class="link" type="button" data-toast="Cancelling isn't part of this demo" style="color:var(--red)">Cancel booking</button></div>
     <p class="legal" style="padding-top:0">Demo only: no real booking is made and no one will visit.</p>
   </div>
-  <div class="foot"><button class="btn" id="b-home" type="button">Back to home</button><button class="link" id="again" type="button">Diagnose something else</button></div>
+  <div class="foot"><button class="btn purple" id="b-continue" type="button" data-toast="Booking happens in the UC app. This demo stops here: nothing was booked.">Continue to book on UC</button><button class="link" id="b-home" type="button">Back to home</button><button class="link" id="again" type="button" style="display:none">Diagnose something else</button></div>
 </section>
 
 <div class="toast" id="toast" role="status"></div>
@@ -484,11 +485,11 @@ button.call{cursor:pointer}
 
   // ---------- booked ----------
   $("book").addEventListener("click",function(){var d=state.result;if(d.in_scope===false){ev("out_of_scope_home");hist=[];show("s-home");return}var gp=g(d);var urgent=d.urgency==="urgent"||d.urgency==="emergency";var insp=d.service.id==="inspection_visit";ev("book_click",{service:d.service.id,urgency:d.urgency});var p=gp.pro;var first=p[0].split(" ")[0];
-    $("b-id").textContent=(insp?"Inspection visit":d.service.name)+" · #SD-"+String(Math.floor(10000+Math.random()*89999));
+    $("b-id").textContent=(insp?"Inspection visit":d.service.name)+" · Visit ₹"+gp.fee+" · pay after service";
     var tr=$("track");tr.textContent="";(slot(urgent).short.indexOf("60 min")>=0?[["Booked","done"],[first+" assigned","done"],["On the way","now"],["Fixed",""]]:[["Booked","done"],[first+" assigned","now"],["On the way",""],["Fixed",""]]).forEach(function(x){var st=el("div",{"class":"st "+x[1]});var dd=el("span",{"class":"d"});if(x[1]==="done")dd.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';st.appendChild(dd);st.appendChild(el("span",null,x[0]));tr.appendChild(st)});
     $("b-init").textContent=p[0].split(" ").map(function(x){return x[0]}).join("");$("b-name").textContent=p[0];$("b-meta").textContent=p[1]+" · ★ "+p[2]+" · "+p[3]+" yrs";$("b-when").textContent=slot(urgent).short;
-    var sb=$("b-safe");sb.textContent="";if(urgent&&d.safety_steps&&d.safety_steps.length){var c=el("div",{"class":"danger",style:"background:#FFF8E6;border-color:#F3D58A;color:#5A4300"});var bb=el("b",{style:"color:#6B4A00"});bb.innerHTML=svg("warn",18,"#8A6100",2.2);bb.appendChild(document.createTextNode("Until "+first+" arrives"));c.appendChild(bb);var ol=document.createElement("ol");d.safety_steps.forEach(function(x){ol.appendChild(el("li",null,x))});c.appendChild(ol);sb.appendChild(c)}
-    $("b-seen").textContent=first+" can see this";$("b-problem").textContent=d.brief.problem;$("b-tell").textContent=d.brief.tell_expert;$("b-ask").textContent=d.brief.ask;$("b-notes").textContent="";$("b-notes-wrap").style.display="none";$("b-add").value="";
+    var sb=$("b-safe");sb.textContent="";if(urgent&&d.safety_steps&&d.safety_steps.length){var c=el("div",{"class":"danger",style:"background:#FFF8E6;border-color:#F3D58A;color:#5A4300"});var bb=el("b",{style:"color:#6B4A00"});bb.innerHTML=svg("warn",18,"#8A6100",2.2);bb.appendChild(document.createTextNode("Until the expert arrives"));c.appendChild(bb);var ol=document.createElement("ol");d.safety_steps.forEach(function(x){ol.appendChild(el("li",null,x))});c.appendChild(ol);sb.appendChild(c)}
+    $("b-seen").textContent="The expert sees this";$("b-problem").textContent=d.brief.problem;$("b-tell").textContent=d.brief.tell_expert;$("b-ask").textContent=d.brief.ask;$("b-notes").textContent="";$("b-notes-wrap").style.display="none";$("b-add").value="";
     $("b-fee-l").textContent=insp?"Inspection fee":"Visit fee";$("b-fee").textContent="₹"+gp.fee;
     paintIcons($("s-booked"));hist=[];show("s-booked")});
   $("b-add-btn").addEventListener("click",function(){var v=$("b-add").value.trim();if(!v)return;var n=$("b-notes");n.textContent=(n.textContent?n.textContent+" · ":"")+v;$("b-notes-wrap").style.display="block";$("b-add").value="";ev("brief_note_added");toast("Added to the Fix Brief")});
