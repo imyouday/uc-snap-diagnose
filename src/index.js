@@ -278,8 +278,8 @@ async function transcribe(request, env) {
   const tried = [];
   for (const model of MODEL_FALLBACKS) {
     try {
-      const gc = { temperature: 0 };
-      if (model.startsWith("gemini-2.5")) gc.thinkingConfig = { thinkingBudget: 0 };
+      const gc = { temperature: 0, maxOutputTokens: 400 };
+      gc.thinkingConfig = model.startsWith("gemini-2.5") ? { thinkingBudget: 0 } : { thinkingLevel: "minimal" };
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST",
         headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_KEY },
